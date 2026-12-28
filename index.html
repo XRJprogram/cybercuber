@@ -139,6 +139,10 @@
             <span class="kpi-label">BEST</span>
             <span class="kpi-val" id="statBest">—</span>
           </button>
+          <button type="button" class="kpi-cell" data-stat="mean" title="Click for details">
+            <span class="kpi-label">MEAN</span>
+            <span class="kpi-val" id="statMean">—</span>
+          </button>
           <button type="button" class="kpi-cell" data-stat="ao5" title="Click for details">
             <span class="kpi-label">AO5</span>
             <span class="kpi-val" id="statAo5">—</span>
@@ -146,10 +150,6 @@
           <button type="button" class="kpi-cell" data-stat="ao12" title="Click for details">
             <span class="kpi-label">AO12</span>
             <span class="kpi-val" id="statAo12">—</span>
-          </button>
-          <button type="button" class="kpi-cell" data-stat="mean" title="Click for details">
-            <span class="kpi-label">MEAN</span>
-            <span class="kpi-val" id="statMean">—</span>
           </button>
           <button type="button" class="kpi-cell" data-stat="bAo5" title="Click for details">
             <span class="kpi-label">BEST AO5</span>
@@ -343,7 +343,7 @@
           <div class="chart-legend" id="chartLegend"></div>
         </div>
 
-        <!-- TOOL 3: Built-in Algorithm Trainer (PLL / OLL) -->
+        <!-- TOOL 3: Built-in Algorithm Trainer (PLL / OLL / SQ1 / Other) -->
         <div class="tool-pane" data-tool-pane="trainer" role="tabpanel" aria-labelledby="tabTrainer" hidden>
           <div class="pane-head">
             <span class="pane-label" data-i18n="label_trainer">公式训练库</span>
@@ -351,6 +351,10 @@
               <button type="button" class="nav-link nav-link--xs is-active" data-alg-set="pll" id="btnAlgPll">PLL</button>
               <span class="nav-sep">/</span>
               <button type="button" class="nav-link nav-link--xs" data-alg-set="oll" id="btnAlgOll">OLL</button>
+              <span class="nav-sep">/</span>
+              <button type="button" class="nav-link nav-link--xs" data-alg-set="sq1" id="btnAlgSq1">SQ1</button>
+              <span class="nav-sep">/</span>
+              <button type="button" class="nav-link nav-link--xs" data-alg-set="other" id="btnAlgOther" data-i18n="tab_alg_other">其他</button>
             </div>
           </div>
           <div class="alg-toolbar">

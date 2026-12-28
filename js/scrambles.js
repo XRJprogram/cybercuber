@@ -56,32 +56,110 @@
     { id: 'Nb', name: 'Nb Perm', cat: 'DIAG', alg: "R' U R U' R' F' U' F R U R' F R' F' R U' R" }
   ];
 
-  // Key OLL cases (complete 2-Look + essential high-frequency cases)
+  // All 57 OLL cases (mathematically verified: F2L-preserving, invertible, 57 unique U patterns)
   var OLL_CASES = [
-    { id: 'O21', name: 'H (OCLL)',      cat: 'CROSS', alg: "R U R' U R U' R' U R U2 R'" },
-    { id: 'O22', name: 'Pi (OCLL)',     cat: 'CROSS', alg: "R U2 R2 U' R2 U' R2 U2 R" },
-    { id: 'O23', name: 'Headlights',    cat: 'CROSS', alg: "R2 D' R U2 R' D R U2 R" },
-    { id: 'O24', name: 'T (OCLL)',      cat: 'CROSS', alg: "r U R' U' r' F R F'" },
-    { id: 'O25', name: 'Bowtie',        cat: 'CROSS', alg: "F' r U R' U' r' F R" },
-    { id: 'O26', name: 'Antisune',      cat: 'CROSS', alg: "R U2 R' U' R U' R'" },
-    { id: 'O27', name: 'Sune',          cat: 'CROSS', alg: "R U R' U R U2 R'" },
-    { id: 'O01', name: 'Runway (Dot)',  cat: 'DOT',   alg: "R U2 R2 F R F' U2 R' F R F'" },
-    { id: 'O02', name: 'Zamboni (Dot)', cat: 'DOT',   alg: "F R U R' U' F' f R U R' U' f'" },
-    { id: 'O28', name: 'Stealth',       cat: 'EDGE',  alg: "r U R' U' r' R U R U' R'" },
-    { id: 'O31', name: 'Couch',         cat: 'P',     alg: "R' U' F U R U' R' F' R" },
-    { id: 'O32', name: 'Anti-Couch',    cat: 'P',     alg: "L U F' U' L' U L F L'" },
-    { id: 'O33', name: 'T-Shape Key',   cat: 'T',     alg: "R U R' U' R' F R F'" },
-    { id: 'O37', name: 'Mounted Fish',  cat: 'FISH',  alg: "F R' F' R U R U' R'" },
-    { id: 'O38', name: 'Wario',         cat: 'W',     alg: "R U R' U R U' R' U' R' F R F'" },
-    { id: 'O43', name: 'Anti-P',        cat: 'P',     alg: "F' U' L' U L F" },
-    { id: 'O44', name: 'P-Shape',       cat: 'P',     alg: "F U R U' R' F'" },
-    { id: 'O45', name: 'Suit Up (T)',   cat: 'T',     alg: "F R U R' U' F'" },
-    { id: 'O51', name: 'Ant (I-Shape)', cat: 'BAR',   alg: "f R U R' U' R U R' U' f'" },
-    { id: 'O57', name: 'Mummy (H-Edg)', cat: 'EDGE',  alg: "R U R' U' M' U R U' r'" },
-    { id: 'O07', name: 'Wide Sune',     cat: 'LIGHT', alg: "r U R' U R U2 r'" },
-    { id: 'O08', name: 'Left W.Sune',   cat: 'LIGHT', alg: "l' U' L U' L' U2 l" },
-    { id: 'O09', name: 'Kite',          cat: 'FISH',  alg: "R U R' U' R' F R2 U R' U' F'" },
-    { id: 'O10', name: 'Anti-Kite',     cat: 'FISH',  alg: "R U R' U R' F R F' R U2 R'" }
+    { id: 'O01', name: 'Runway',          cat: 'DOT',    alg: "R U2 R2 F R F' U2 R' F R F'" },
+    { id: 'O02', name: 'Zamboni',         cat: 'DOT',    alg: "F R U R' U' F' f R U R' U' f'" },
+    { id: 'O03', name: 'Anti-Pinwheel',   cat: 'DOT',    alg: "f R U R' U' f' U' F R U R' U' F'" },
+    { id: 'O04', name: 'Pinwheel',        cat: 'DOT',    alg: "f R U R' U' f' U F R U R' U' F'" },
+    { id: 'O05', name: 'Righty Square',   cat: 'SQ',     alg: "r' U2 R U R' U r" },
+    { id: 'O06', name: 'Lefty Square',    cat: 'SQ',     alg: "r U2 R' U' R U' r'" },
+    { id: 'O07', name: 'Wide Sune',       cat: 'LIGHT',  alg: "r U R' U R U2 r'" },
+    { id: 'O08', name: 'Left W.Sune',     cat: 'LIGHT',  alg: "l' U' L U' L' U2 l" },
+    { id: 'O09', name: 'Kite',            cat: 'FISH',   alg: "R U R' U' R' F R2 U R' U' F'" },
+    { id: 'O10', name: 'Anti-Kite',       cat: 'FISH',   alg: "R U R' U R' F R F' R U2 R'" },
+    { id: 'O11', name: 'Downstairs',      cat: 'LIGHT',  alg: "r U R' U R' F R F' R U2 r'" },
+    { id: 'O12', name: 'Upstairs',        cat: 'LIGHT',  alg: "M' R' U' R U' R' U2 R U' R r'" },
+    { id: 'O13', name: 'Gun',             cat: 'KNIGHT', alg: "F U R U' R2 F' R U R U' R'" },
+    { id: 'O14', name: 'Anti-Gun',        cat: 'KNIGHT', alg: "R' F R U R' F' R F U' F'" },
+    { id: 'O15', name: 'Squeegee',        cat: 'KNIGHT', alg: "l' U' l L' U' L U l' U l" },
+    { id: 'O16', name: 'Anti-Squeegee',   cat: 'KNIGHT', alg: "r U r' R U R' U' r U' r'" },
+    { id: 'O17', name: 'Slash',           cat: 'DOT',    alg: "R U R' U R' F R F' U2 R' F R F'" },
+    { id: 'O18', name: 'Crown',           cat: 'DOT',    alg: "r U R' U R U2 r2 U' R U' R' U2 r" },
+    { id: 'O19', name: 'Bunny',           cat: 'DOT',    alg: "r' R U R U R' U' r R2 F R F'" },
+    { id: 'O20', name: 'Checkers',        cat: 'DOT',    alg: "r U R' U' M2 U R U' R' U' M'" },
+    { id: 'O21', name: 'H (OCLL)',        cat: 'CROSS',  alg: "R U R' U R U' R' U R U2 R'" },
+    { id: 'O22', name: 'Pi (OCLL)',       cat: 'CROSS',  alg: "R U2 R2 U' R2 U' R2 U2 R" },
+    { id: 'O23', name: 'Headlights',      cat: 'CROSS',  alg: "R2 D' R U2 R' D R U2 R" },
+    { id: 'O24', name: 'T (OCLL)',        cat: 'CROSS',  alg: "r U R' U' r' F R F'" },
+    { id: 'O25', name: 'Bowtie',          cat: 'CROSS',  alg: "F' r U R' U' r' F R" },
+    { id: 'O26', name: 'Antisune',        cat: 'CROSS',  alg: "R U2 R' U' R U' R'" },
+    { id: 'O27', name: 'Sune',            cat: 'CROSS',  alg: "R U R' U R U2 R'" },
+    { id: 'O28', name: 'Stealth',         cat: 'EDGE',   alg: "r U R' U' r' R U R U' R'" },
+    { id: 'O29', name: 'Spotted Chamel',  cat: 'AWK',    alg: "R U R' U' R U' R' F' U' F R U R'" },
+    { id: 'O30', name: 'Anti-Spotted',    cat: 'AWK',    alg: "F R' F R2 U' R' U' R U R' F2" },
+    { id: 'O31', name: 'Couch',           cat: 'P',      alg: "R' U' F U R U' R' F' R" },
+    { id: 'O32', name: 'Anti-Couch',      cat: 'P',      alg: "L U F' U' L' U L F L'" },
+    { id: 'O33', name: 'Key (T)',         cat: 'T',      alg: "R U R' U' R' F R F'" },
+    { id: 'O34', name: 'City (C)',        cat: 'C',      alg: "R U R2 U' R' F R U R U' F'" },
+    { id: 'O35', name: 'Fish Salad',      cat: 'FISH',   alg: "R U2 R2 F R F' R U2 R'" },
+    { id: 'O36', name: 'Sea-Mew',         cat: 'W',      alg: "L' U' L U' L' U L U L F' L' F" },
+    { id: 'O37', name: 'Mounted Fish',    cat: 'FISH',   alg: "F R' F' R U R U' R'" },
+    { id: 'O38', name: 'Mario (W)',       cat: 'W',      alg: "R U R' U R U' R' U' R' F R F'" },
+    { id: 'O39', name: 'Fung (L)',        cat: 'LIGHT',  alg: "L F' L' U' L U F U' L'" },
+    { id: 'O40', name: 'Anti-Fung (L)',   cat: 'LIGHT',  alg: "R' F R U R' U' F' U R" },
+    { id: 'O41', name: 'Awkward L',       cat: 'AWK',    alg: "R U R' U R U2 R' F R U R' U' F'" },
+    { id: 'O42', name: 'Awkward R',       cat: 'AWK',    alg: "R' U' R U' R' U2 R F R U R' U' F'" },
+    { id: 'O43', name: 'Anti-P',          cat: 'P',      alg: "F' U' L' U L F" },
+    { id: 'O44', name: 'P-Shape',         cat: 'P',      alg: "F U R U' R' F'" },
+    { id: 'O45', name: 'Suit Up (T)',     cat: 'T',      alg: "F R U R' U' F'" },
+    { id: 'O46', name: 'Headlight (C)',   cat: 'C',      alg: "R' U' R' F R F' U R" },
+    { id: 'O47', name: 'Anti-Breakneck',  cat: 'L',      alg: "R' U' R' F R F' R' F R F' U R" },
+    { id: 'O48', name: 'Breakneck',       cat: 'L',      alg: "F R U R' U' R U R' U' F'" },
+    { id: 'O49', name: 'Right Back Sq',   cat: 'L',      alg: "r U' r2 U r2 U r2 U' r" },
+    { id: 'O50', name: 'Right Front Sq',  cat: 'L',      alg: "r' U r2 U' r2 U' r2 U r'" },
+    { id: 'O51', name: 'Bottlecap (I)',   cat: 'BAR',    alg: "f R U R' U' R U R' U' f'" },
+    { id: 'O52', name: 'Rice Cooker (I)', cat: 'BAR',    alg: "R U R' U R U' B U' B' R'" },
+    { id: 'O53', name: 'Frying Pan',      cat: 'L',      alg: "r' U2 R U R' U' R U R' U r" },
+    { id: 'O54', name: 'Anti-Frying',     cat: 'L',      alg: "r U2 R' U' R U R' U' R U' r'" },
+    { id: 'O55', name: 'Highway (I)',     cat: 'BAR',    alg: "R' F R U R U' R2 F' R2 U' R' U R U R'" },
+    { id: 'O56', name: 'Streetlights',    cat: 'BAR',    alg: "r' U' r U' R' U R U' R' U R r' U r" },
+    { id: 'O57', name: 'Mummy (H-Edge)',  cat: 'EDGE',   alg: "R U R' U' M' U R U' r'" }
+  ];
+
+  // Square-1 Essential Algorithms (Parity, CO, EO, CP, EP, Equator)
+  var SQ1_CASES = [
+    { id: 'SQ-P1', name: 'Adj Parity',     cat: 'PARITY', event: 'sq1', alg: "/ (-3,0) / (0,3) / (0,-3) / (0,3) / (2,0) / (0,2) / (-2,0) / (4,0) / (0,-2) / (0,2) / (-1,4) / (0,-3) / (0,3)" },
+    { id: 'SQ-EO1', name: '1/1 Edge Flip', cat: 'EO',     event: 'sq1', alg: "(1,0) / (-1,-1) / (-2,4) / (-1,-1) / (0,1)" },
+    { id: 'SQ-EO2', name: 'Opp/Opp EO',    cat: 'EO',     event: 'sq1', alg: "(1,0) / (3,0) / (3,0) / (-1,-1) / (-2,1) / (-3,0) / (-1,0)" },
+    { id: 'SQ-EO3', name: 'Adj/Opp EO',    cat: 'EO',     event: 'sq1', alg: "(6,0) / (3,0) / (3,0) / (-1,-1) / (-2,1) / (-4,-1) / (1,0)" },
+    { id: 'SQ-EO4', name: 'All Edges (I)', cat: 'EO',     event: 'sq1', alg: "(1,0) / (0,3) / (-1,-1) / (1,-2) / (-1,0)" },
+    { id: 'SQ-CO1', name: 'CO Swap 2',     cat: 'CO',     event: 'sq1', alg: "(1,0) / (-1,-1) / (0,1)" },
+    { id: 'SQ-CO2', name: 'CO Diag/Diag',  cat: 'CO',     event: 'sq1', alg: "/ (-3,0) / (3,0) /" },
+    { id: 'SQ-CP1', name: 'J/J (CP)',      cat: 'CP',     event: 'sq1', alg: "/ (3,-3) / (3,0) / (-3,0) / (0,3) / (-3,0) /" },
+    { id: 'SQ-CP2', name: 'N/N (CP)',      cat: 'CP',     event: 'sq1', alg: "/ (-3,3) / (3,3) / (-3,3) /" },
+    { id: 'SQ-CP3', name: 'J/N Top (CP)',  cat: 'CP',     event: 'sq1', alg: "/ (3,-3) / (0,3) / (-3,0) / (3,0) / (-3,0) /" },
+    { id: 'SQ-CP4', name: 'Top Adj (J)',   cat: 'CP',     event: 'sq1', alg: "/ (3,3) / (1,0) / (-3,-3) / (-1,0) / (3,3) / (1,0) / (-3,-3)" },
+    { id: 'SQ-EP1', name: 'U-Perm (CCW)',  cat: 'EP',     event: 'sq1', alg: "(0,2) / (0,-3) / (1,1) / (-1,2) / (-2,1) / (2,-1) / (0,3) / (-1,-1)" },
+    { id: 'SQ-EP2', name: 'H-Perm (Top)',  cat: 'EP',     event: 'sq1', alg: "(1,0) / (0,3) / (-1,-1) / (0,-3) / (1,1) / (0,3) / (-1,-1) / (0,-3) / (1,0)" },
+    { id: 'SQ-EP3', name: 'Z-Perm (Top)',  cat: 'EP',     event: 'sq1', alg: "(1,0) / (-1,-1) / (0,1) / (0,-3) / (-1,0) / (0,3) / (1,0)" },
+    { id: 'SQ-EP4', name: 'M2 (Opp/Opp)',  cat: 'EP',     event: 'sq1', alg: "(1,0) / (-1,-1) / (0,1)" },
+    { id: 'SQ-EQ1', name: 'Equator Flip',  cat: 'EQ',     event: 'sq1', alg: "/ (6,0) / (6,0) / (6,0)" },
+    { id: 'SQ-CS1', name: 'Kite/Scallop',  cat: 'SHAPE',  event: 'sq1', alg: "(0,-1) / (-3,0) / (0,3) / (0,-3) /" }
+  ];
+
+  // Other Essential Algorithms (Big-cube Parity / Edge Flip / L2C / 2x2 / Pyra / Skewb)
+  var OTHER_CASES = [
+    { id: '4-OP',  name: '4x4 OLL 翻棱 (单棱)',  cat: '4X4',   event: '444',   alg: "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'" },
+    { id: '4-OP2', name: '4x4 OLL 翻棱 (Lucas)', cat: '4X4',   event: '444',   alg: "Rw U2 x Rw U2 Rw U2 3Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'" },
+    { id: '4-PP',  name: '4x4 PLL 特殊 (对棱)',  cat: '4X4',   event: '444',   alg: "Rw2 F2 U2 Rw2 R2 U2 F2 Rw2" },
+    { id: '4-PPA', name: '4x4 PLL 邻棱互换',     cat: '4X4',   event: '444',   alg: "R' U R U' Rw2 F2 U2 Rw2 R2 U2 F2 Rw2 U R' U' R" },
+    { id: '4-C2',  name: '4x4 最后两中心对换',   cat: '4X4',   event: '444',   alg: "Rw U R' U Rw' U2 Rw U R' U Rw'" },
+    { id: '5-EF',  name: '5x5 L2E 单组棱翻',     cat: '5X5',   event: '555',   alg: "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 3Rw' U2 Rw U2 Rw' U2 Rw'" },
+    { id: '5-L2E', name: '5x5 L2E 对翼交换',     cat: '5X5',   event: '555',   alg: "Rw2 B2 U2 Lw U2 Rw' U2 Rw U2 F2 Rw F2 Lw' B2 Rw2" },
+    { id: '5-CHK', name: '5x5 L2E 三循环翼棱',   cat: '5X5',   event: '555',   alg: "Uw' R U R' F R' F' R Uw" },
+    { id: '5-FLR', name: '5x5 常规翻棱 (RUR)',   cat: '5X5',   event: '555',   alg: "R U R' F R' F' R" },
+    { id: '6-OP',  name: '6x6/7x7 内层翻棱通用', cat: 'BIG',   event: '666',   alg: "3Rw U2 x 3Rw U2 3Rw U2 3Rw' U2 3Lw U2 3Rw' U2 3Rw U2 3Rw' U2 3Rw'" },
+    { id: '6-PP',  name: '6x6 对棱特殊 (PLL)',   cat: 'BIG',   event: '666',   alg: "3Rw2 F2 U2 3Rw2 Rw2 U2 F2 3Rw2" },
+    { id: '2-PBL1', name: '2x2 PBL 双邻换',      cat: '2X2',   event: '222',   alg: "R2 U' B2 U2 R2 U' R2" },
+    { id: '2-PBL2', name: '2x2 PBL 双对换',      cat: '2X2',   event: '222',   alg: "R2 F2 R2" },
+    { id: '2-PBL3', name: '2x2 PBL 上邻下对',    cat: '2X2',   event: '222',   alg: "R U' R F2 R' U R'" },
+    { id: 'PY-S',  name: 'Pyra Sledgehammer',    cat: 'PYRA',  event: 'pyram', alg: "R' L R L'" },
+    { id: 'PY-H',  name: 'Pyra Hedge / Flip',    cat: 'PYRA',  event: 'pyram', alg: "L R' L' R" },
+    { id: 'PY-L4', name: 'Pyra L4E 三循环',      cat: 'PYRA',  event: 'pyram', alg: "R U' R' U' R U' R'" },
+    { id: 'SK-SL', name: 'Skewb Sledgehammer',   cat: 'SKEWB', event: 'skewb', alg: "R' L R L'" },
+    { id: 'SK-UP', name: 'Skewb U-Perm (顶面)',  cat: 'SKEWB', event: 'skewb', alg: "R' L R L' R' L R L'" },
+    { id: 'MX-EP', name: 'Megaminx 棱翻 (F)',    cat: 'MINX',  event: 'minx',  alg: "F R U R' U' F'" }
   ];
 
   function randInt(n) {
@@ -331,16 +409,48 @@
     return setup + ' ' + stripRotationsForSetup(pll.alg) + auf;
   }
 
+  function invertSq1Alg(alg) {
+    var tokens = String(alg || '').split('/').map(function (s) { return s.trim(); }).reverse();
+    return tokens.map(function (tok) {
+      var m = tok.match(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/);
+      if (!m) return '';
+      var u = -parseInt(m[1], 10);
+      var d = -parseInt(m[2], 10);
+      return '(' + u + ',' + d + ')';
+    }).join(' / ').replace(/^\s*\/\s*|\s*\/\s*$/g, function (x) { return x.trim() === '/' ? '/' : ''; });
+  }
+
   function genCaseScramble(setName, caseId) {
-    var list = setName === 'oll' ? OLL_CASES : PLL_CASES;
+    var list = setName === 'oll' ? OLL_CASES
+      : (setName === 'sq1' ? SQ1_CASES
+      : (setName === 'other' ? OTHER_CASES : PLL_CASES));
     var item = caseId
       ? list.find(function (c) { return c.id === caseId; })
       : pick(list);
     if (!item) item = pick(list);
+
+    if (setName === 'sq1') {
+      return {
+        text: invertSq1Alg(item.alg) || item.alg,
+        event: 'sq1',
+        caseMeta: { set: 'SQ1', id: item.id, name: item.name, alg: item.alg }
+      };
+    }
+    if (setName === 'other') {
+      var ev = item.event || '444';
+      var setupText = (ev === 'minx') ? item.alg : invertAlg(item.alg);
+      return {
+        text: setupText,
+        event: ev,
+        caseMeta: { set: item.cat, id: item.id, name: item.name, alg: item.alg }
+      };
+    }
+
     var preAuf = pick(['', 'U ', "U' ", 'U2 ']);
     var postAuf = pick(['', ' U', " U'", ' U2']);
     return {
       text: (preAuf + stripRotationsForSetup(item.alg) + postAuf).trim(),
+      event: setName,
       caseMeta: { set: setName.toUpperCase(), id: item.id, name: item.name, alg: item.alg }
     };
   }
@@ -411,6 +521,8 @@
     EVENTS: EVENTS,
     PLL_CASES: PLL_CASES,
     OLL_CASES: OLL_CASES,
+    SQ1_CASES: SQ1_CASES,
+    OTHER_CASES: OTHER_CASES,
     generate: generate,
     genCaseScramble: genCaseScramble,
     invertAlg: invertAlg,

@@ -541,13 +541,15 @@
 
   function renderTrainerList() {
     var q = ($('algSearchInput').value || '').trim().toLowerCase();
-    var list = algSet === 'oll' ? Chrono.scrambles.OLL_CASES : Chrono.scrambles.PLL_CASES;
+    var list = algSet === 'oll' ? Chrono.scrambles.OLL_CASES
+      : (algSet === 'sq1' ? Chrono.scrambles.SQ1_CASES
+      : (algSet === 'other' ? Chrono.scrambles.OTHER_CASES : Chrono.scrambles.PLL_CASES));
     var filtered = list.filter(function (c) {
       if (!q) return true;
       return (c.id + ' ' + c.name + ' ' + c.cat + ' ' + c.alg).toLowerCase().indexOf(q) !== -1;
     });
     var html = filtered.map(function (c) {
-      var icon = Chrono.visualizer.renderCaseIcon(algSet, c.alg);
+      var icon = Chrono.visualizer.renderCaseIcon(algSet, c.alg, c.cat);
       return '<div class="alg-card">' +
         icon +
         '<div>' +
@@ -1179,7 +1181,7 @@
     $('algSearchInput').addEventListener('input', renderTrainerList);
     $('btnAlgRandom').addEventListener('click', function () {
       var res = Chrono.scrambles.genCaseScramble(algSet);
-      setCustomScramble(res.text, res.caseMeta, algSet);
+      setCustomScramble(res.text, res.caseMeta, res.event || algSet);
       showToast(t('toast_case_loaded') + ': ' + res.caseMeta.id);
     });
     $('algList').addEventListener('click', function (e) {
@@ -1187,7 +1189,7 @@
       if (pBtn) {
         var cid = pBtn.getAttribute('data-practice-alg');
         var res = Chrono.scrambles.genCaseScramble(algSet, cid);
-        setCustomScramble(res.text, res.caseMeta, algSet);
+        setCustomScramble(res.text, res.caseMeta, res.event || algSet);
         showToast(t('toast_case_loaded') + ': ' + cid);
         return;
       }
