@@ -724,54 +724,106 @@
 
   function buildSquare1Polys(state, camZ) {
     var polys = [];
-    // Helper: project angle onto unit-square perimeter for crisp cube-shape alignment
-    var r = 1.02;
-    function polarPos(ang) {
-      return [Math.cos(ang) * r, Math.sin(ang) * r];
+    // Real Square-1 cube-shape projection: shifting by +15 deg puts corners at 45/135/225/315 deg
+    var halfS = 0.82;
+    var sliceRot = -Math.PI / 12; // -15 deg so slice plane aligns naturally with x = 0
+    function squarePoint(ang) {
+      var th = ang + Math.PI / 12;
+      var c = Math.cos(th), s = Math.sin(th);
+      var m = Math.max(Math.abs(c), Math.abs(s)) || 1;
+      var px = (c / m) * halfS;
+      var pz = (s / m) * halfS;
+      // Rotate back slightly so the slash cut stays vertical at x = 0
+      var cr = Math.cos(sliceRot), sr = Math.sin(sliceRot);
+      return [px * cr - pz * sr, px * sr + pz * cr];
     }
+
     function extrudeLayer(arr, yBot, yTop, isTopLayer) {
       var ang = -Math.PI / 2;
       arr.forEach(function (p) {
         var sweep = (p.s / 12) * Math.PI * 2;
-        var a1 = ang + 0.018, a2 = ang + sweep - 0.018;
+        var a1 = ang + 0.015, a2 = ang + sweep - 0.015;
         ang += sweep;
-        var p1 = polarPos(a1), p2 = polarPos(a2);
+        var p1 = squarePoint(a1), p2 = squarePoint(a2);
         var x1 = p1[0], z1 = p1[1], x2 = p2[0], z2 = p2[1];
-        var midA = (a1 + a2) / 2;
-        var capNrm = isTopLayer ? [0, 1, 0] : [0, -1, 0];
-        var sideNrm = [Math.cos(midA), 0, Math.sin(midA)];
+        // Add corner vertex when a 60-deg corner spans across a square diagonal
         var capPts = isTopLayer
-          ? [[0, yTop, 0], [x1, yTop, z1], [x2, yTop, z2]]
-          : [[0, yBot, 0], [x2, yBot, z2], [x1, yBot, z1]];
+          ? [[0, yTop, 0], [x1, yTop, z1]]
+          : [[0, yBot, 0], [x2, yBot, z2]];
         var innerPts = isTopLayer
-          ? [[0, yBot, 0], [x2, yBot, z2], [x1, yBot, z1]]
-          : [[0, yTop, 0], [x1, yTop, z1], [x2, yTop, z2]];
-        pushPoly(polys, capPts, p.c, capNrm, camZ, 0.96);
-        pushPoly(polys, innerPts, '#334155', [0, isTopLayer ? -1 : 1, 0], camZ, 0.95);
-        pushPoly(polys, [[x1, yTop, z1], [x2, yTop, z2], [x2, yBot, z2], [x1, yBot, z1]], p.side, sideNrm, camZ, 0.96);
+          ? [[0, yBot, 0], [x2, yBot, z2]]
+          : [[0, yTop, 0], [x1, yTop, z1]];
+
+        // Subdivide piecewise at intermediate 15-deg sample so corners stay sharp
+        var steps = Math.max(2, p.s * 2);
+        var arcPts = [];
+        for (var k = 0; k <= steps; k++) {
+          arcPts.push(squarePoint(a1 + (a2 - a1) * (k / steps)));
+        }
+
+        if (isTopLayer) {
+          for (var j = 1; j < arcPts.length; j++) capPts.push([arcPts[j][0], yTop, arcPts[j][1]]);
+          for (var j2 = arcPts.length - 2; j2 >= 0; j2--) innerPts.push([arcPts[j2][0], yBot, arcPts[j2][1]]);
+        } else {
+          for (var j3 = arcPts.length - 2; j3 >= 0; j3--) capPts.push([arcPts[j3][0], yBot, arcPts[j3][1]]);
+          for (var j4 = 1; j4 < arcPts.length; j4++) innerPts.push([arcPts[j4][0], yTop, arcPts[j4][1]]);
+        }
+
+        var capNrm = isTopLayer ? [0, 1, 0] : [0, -1, 0];
+        pushPoly(polys, capPts, p.c, capNrm, camZ, 0.97);
+        pushPoly(polys, innerPts, '#334155', [0, isTopLayer ? -1 : 1, 0], camZ, 0.96);
+
+        // Outer side ribbon along exact square-mapped perimeter segments
+        for (var sIdx = 0; sIdx < arcPts.length - 1; sIdx++) {
+          var q1 = arcPts[sIdx], q2 = arcPts[sIdx + 1];
+          var edx = q2[0] - q1[0], edz = q2[1] - q1[1];
+          var sn = vNorm([edz, 0, -edx]);
+          pushPoly(polys, [[q1[0], yTop, q1[1]], [q2[0], yTop, q2[1]], [q2[0], yBot, q2[1]], [q1[0], yBot, q1[1]]], p.side, sn, camZ, 0.98);
+        }
       });
     }
-    extrudeLayer(state.top, 0.30, 0.92, true);
-    extrudeLayer(state.bot, -0.92, -0.30, false);
+    extrudeLayer(state.top, 0.29, 0.88, true);
+    extrudeLayer(state.bot, -0.88, -0.29, false);
 
-    // Real Square-1 middle equator: two rectangular half-bars split along the slice plane (x = 0)
-    var yB = -0.25, yT = 0.25, halfD = r * 0.88, outerX = r * 0.94, gap = 0.03;
-    function addBox(x0, x1, faceCols) {
-      // Front (+z), Back (-z), Left (-x), Right (+x), Top (+y), Bottom (-y)
-      pushPoly(polys, [[x0,yT,halfD],[x1,yT,halfD],[x1,yB,halfD],[x0,yB,halfD]], faceCols.f, [0,0,1], camZ, 0.98);
-      pushPoly(polys, [[x1,yT,-halfD],[x0,yT,-halfD],[x0,yB,-halfD],[x1,yB,-halfD]], faceCols.b, [0,0,-1], camZ, 0.98);
-      pushPoly(polys, [[x0,yT,-halfD],[x0,yT,halfD],[x0,yB,halfD],[x0,yB,-halfD]], faceCols.l, [-1,0,0], camZ, 0.98);
-      pushPoly(polys, [[x1,yT,halfD],[x1,yT,-halfD],[x1,yB,-halfD],[x1,yB,halfD]], faceCols.r, [1,0,0], camZ, 0.98);
-      pushPoly(polys, [[x0,yT,-halfD],[x1,yT,-halfD],[x1,yT,halfD],[x0,yT,halfD]], '#475569', [0,1,0], camZ, 0.98);
-      pushPoly(polys, [[x0,yB,halfD],[x1,yB,halfD],[x1,yB,-halfD],[x0,yB,-halfD]], '#475569', [0,-1,0], camZ, 0.98);
+    // Real Square-1 middle equator (aligned to square slice plane)
+    var yB = -0.25, yT = 0.25;
+    function addPrism(pts2d, cols) {
+      // pts2d: 4 corners [A, B, C, D] ordered CCW around +Y
+      var topP = pts2d.map(function (p) { return [p[0], yT, p[1]]; });
+      var botP = pts2d.slice().reverse().map(function (p) { return [p[0], yB, p[1]]; });
+      pushPoly(polys, topP, '#334155', [0, 1, 0], camZ, 0.98);
+      pushPoly(polys, botP, '#334155', [0, -1, 0], camZ, 0.98);
+      for (var i = 0; i < 4; i++) {
+        var a = pts2d[i], b = pts2d[(i + 1) % 4];
+        var ex = b[0] - a[0], ez = b[1] - a[1];
+        var nrm = vNorm([ez, 0, -ex]);
+        pushPoly(polys, [[a[0], yT, a[1]], [b[0], yT, b[1]], [b[0], yB, b[1]], [a[0], yB, a[1]]], cols[i], nrm, camZ, 0.98);
+      }
     }
-    // Left half-bar (fixed reference piece)
-    addBox(-outerX, -gap, { f: '#16a34a', b: '#2563eb', l: '#f97316', r: '#334155' });
-    // Right half-bar (flips front/back polarity on odd '/' slices)
-    addBox(gap, outerX, state.eqFlipped
-      ? { f: '#2563eb', b: '#16a34a', l: '#334155', r: '#dc2626' }
-      : { f: '#16a34a', b: '#2563eb', l: '#334155', r: '#dc2626' }
+
+    var sx = halfS, sz = halfS, gap = 0.025;
+    // Left half-bar (fixed)
+    addPrism(
+      [[-sx, -sz], [-gap, -sz], [-gap, sz], [-sx, sz]],
+      ['#2563eb', '#334155', '#16a34a', '#f97316']
     );
+
+    if (!state.eqFlipped) {
+      // Even '/' count: clean square middle layer matching top & bottom
+      addPrism(
+        [[gap, -sz], [sx, -sz], [sx, sz], [gap, sz]],
+        ['#2563eb', '#dc2626', '#16a34a', '#334155']
+      );
+    } else {
+      // Odd '/' count: right piece flipped 180 deg -> iconic Square-1 fan-blade / stepped shape!
+      // Front edge swings outward & back edge recesses inward across the diagonal slash
+      var xFar = sx * 1.18;
+      var zStep = sz * 0.48;
+      addPrism(
+        [[gap, -sz], [xFar, -sz + zStep * 0.5], [sx * 0.72, sz + zStep * 0.75], [gap, sz]],
+        ['#16a34a', '#dc2626', '#2563eb', '#334155']
+      );
+    }
     return polys;
   }
 

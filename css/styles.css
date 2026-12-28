@@ -57,9 +57,9 @@
 /* ---------- Design Tokens & Theme Palettes ---------- */
 :root {
   --font-editorial: "Editorial New", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
-  --font-mono: "Fraktion Mono", "JetBrains Mono", ui-monospace, "Editorial New", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-mono: "Fraktion Mono", "JetBrains Mono", ui-monospace, "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-timer: "JetBrains Mono", "Chivo Mono", "Fraktion Mono", ui-monospace, monospace;
-  --font-sans: "Editorial New", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 
   /* Default: Paper & Ink (xrjprogram.github.io homepage aesthetic) */
   color-scheme: light;
