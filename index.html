@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fcfdfd" id="metaThemeColor">
+  <meta name="description" content="CHRONO — 极简建筑感魔方竞速计时工作站，全面增强 csTimer 功能，支持全项目打乱、2D/3D 实时还原预览、BPA/WPA 预测、分段计时、算法训练器与 csTimer 数据无损互通。">
+  <title>CHRONO // Enhanced Speedcubing Workstation</title>
+
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('chrono_settings_v1');
+        if (raw) {
+          var s = JSON.parse(raw);
+          var theme = s.theme || 'paper';
+          if (theme === 'auto') {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'void' : 'paper';
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- Subtle interactive architectural wave canvas (pauses during active solve) -->
+  <canvas class="bg-waves-canvas" id="bgWavesCanvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell" id="appShell">
+    <!-- TOP ARCHITECTURAL SEPARATOR BAR (inspired by xrjprogram.github.io a-separator) -->
+    <header class="a-separator top-bar" role="banner">
+      <span class="a-triangle a-triangle--left" aria-hidden="true"></span>
+
+      <div class="top-bar__inner">
+        <div class="top-bar__brand">
+          <button type="button" class="brand-mark-btn" id="btnBrandAbout" title="CHRONO // Workstation">
+            <span class="seg-logo" aria-hidden="true">
+              <span class="seg-char seg-char--c"><i></i><b></b><s></s></span>
+              <span class="seg-char seg-char--h"><i></i><em></em><b></b></span>
+              <span class="seg-char seg-char--r"><i></i><em></em><b></b><s></s></span>
+            </span>
+            <span class="brand-title">CHRONO</span>
+            <svg class="brand-star" width="12" height="12" viewBox="0 0 49 49" fill="currentColor" aria-hidden="true">
+              <path d="m24.5 0 3.3 21.2L49 24.5l-21.2 3.3L24.5 49l-3.3-21.2L0 24.5l21.2-3.3L24.5 0z"/>
+            </svg>
+          </button>
+          <span class="nav-sep hide-sm">/</span>
+          <span class="morse-strip hide-lg" id="morseStrip" aria-hidden="true">-.-. .... .-. --- -. ---  /  -.-. ..- -... .</span>
+        </div>
+
+        <div class="top-bar__controls" role="group" aria-label="Primary controls">
+          <label class="ctrl-inline" title="Scramble Category">
+            <span class="ctrl-label hide-md" data-i18n="label_event">PROJECT</span>
+            <select class="arch-select" id="eventSelect" aria-label="Scramble Event"></select>
+          </label>
+          <span class="nav-sep">/</span>
+          <label class="ctrl-inline" title="Active Session">
+            <span class="ctrl-label hide-md" data-i18n="label_session">SESSION</span>
+            <select class="arch-select arch-select--session" id="sessionSelect" aria-label="Active Session"></select>
+          </label>
+          <button type="button" class="nav-link" id="btnOpenSessions" title="Manage Sessions">
+            <span data-i18n="nav_sessions">会话</span>
+          </button>
+          <span class="nav-sep hide-sm">/</span>
+          <button type="button" class="nav-link hide-sm" id="btnToggleLang" title="Switch Language">EN</button>
+          <span class="nav-sep hide-sm">/</span>
+          <button type="button" class="nav-link" id="btnCycleTheme" title="Cycle Theme (Paper / Void / Parchment)">
+            <span id="themeBadgeLabel">PAPER</span>
+          </button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="nav-link" id="btnOpenSettings" data-i18n="nav_settings">设置</button>
+          <span class="nav-sep hide-sm">/</span>
+          <button type="button" class="nav-link hide-sm" id="btnToggleZen" title="Zen Mode (F)" data-i18n="nav_zen">专注</button>
+          <span class="nav-sep hide-sm">/</span>
+          <button type="button" class="nav-link hide-sm" id="btnOpenHelp" title="Shortcuts (?)">?</button>
+        </div>
+      </div>
+
+      <span class="a-triangle a-triangle--right" aria-hidden="true"></span>
+    </header>
+
+    <!-- SCRAMBLE BAR -->
+    <section class="scramble-band" id="scrambleBand" aria-label="Current Scramble">
+      <div class="scramble-band__meta">
+        <div class="scramble-band__left">
+          <span class="meta-tag" id="scrambleEventTag">3x3x3</span>
+          <span class="meta-tag meta-tag--muted" id="scrambleMovesTag">20 MOVES</span>
+          <span class="meta-tag meta-tag--accent" id="scrambleCaseTag" hidden>PLL</span>
+          <span class="meta-tag meta-tag--warn" id="scrambleLockTag" hidden data-i18n="tag_locked">已锁定</span>
+        </div>
+        <div class="scramble-band__actions">
+          <button type="button" class="nav-link nav-link--xs" id="btnPrevScramble" data-i18n="btn_prev">上一条</button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="nav-link nav-link--xs" id="btnNextScramble" data-i18n="btn_next">换打乱</button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="nav-link nav-link--xs" id="btnLockScramble" data-i18n="btn_lock">锁定</button>
+          <span class="nav-sep hide-xs">/</span>
+          <button type="button" class="nav-link nav-link--xs hide-xs" id="btnEditScramble" data-i18n="btn_edit">编辑</button>
+          <span class="nav-sep hide-xs">/</span>
+          <button type="button" class="nav-link nav-link--xs hide-xs" id="btnCopyScramble" data-i18n="btn_copy">复制</button>
+        </div>
+      </div>
+
+      <div class="scramble-text" id="scrambleText" role="region" aria-live="polite" tabindex="0"></div>
+    </section>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <main class="workspace" id="workspace">
+      <!-- LEFT PANEL: Solve History + Quick Session Stats -->
+      <aside class="panel panel--left" id="leftPanel" aria-label="Solve List and Statistics">
+        <div class="panel__header">
+          <span class="panel__title" data-i18n="panel_solves">成绩序列</span>
+          <div class="panel__header-actions">
+            <span class="panel__count" id="solveCountBadge">0</span>
+            <button type="button" class="nav-link nav-link--xs" id="btnUndoAction" title="Undo (Ctrl+Z)" disabled data-i18n="btn_undo">撤销</button>
+            <span class="nav-sep">/</span>
+            <button type="button" class="nav-link nav-link--xs nav-link--danger" id="btnClearSession" title="Clear Session" data-i18n="btn_clear">清空</button>
+          </div>
+        </div>
+
+        <!-- Compact KPI Matrix -->
+        <div class="kpi-grid" id="kpiGrid" aria-label="Session Averages">
+          <button type="button" class="kpi-cell" data-stat="best" title="Click for details">
+            <span class="kpi-label">BEST</span>
+            <span class="kpi-val" id="statBest">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="ao5" title="Click for details">
+            <span class="kpi-label">AO5</span>
+            <span class="kpi-val" id="statAo5">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="ao12" title="Click for details">
+            <span class="kpi-label">AO12</span>
+            <span class="kpi-val" id="statAo12">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="mean" title="Click for details">
+            <span class="kpi-label">MEAN</span>
+            <span class="kpi-val" id="statMean">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="bAo5" title="Click for details">
+            <span class="kpi-label">BEST AO5</span>
+            <span class="kpi-val" id="statBestAo5">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="bAo12" title="Click for details">
+            <span class="kpi-label">BEST AO12</span>
+            <span class="kpi-val" id="statBestAo12">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="ao50" title="Click for details">
+            <span class="kpi-label">AO50</span>
+            <span class="kpi-val" id="statAo50">—</span>
+          </button>
+          <button type="button" class="kpi-cell" data-stat="ao100" title="Click for details">
+            <span class="kpi-label">AO100</span>
+            <span class="kpi-val" id="statAo100">—</span>
+          </button>
+        </div>
+
+        <!-- Goal & BPA/WPA Telemetry Line -->
+        <div class="bpa-strip" id="bpaStrip">
+          <div class="bpa-row">
+            <span class="bpa-item">BPA <strong id="statBpa">—</strong></span>
+            <span class="bpa-item">WPA <strong id="statWpa">—</strong></span>
+            <span class="bpa-item">σ <strong id="statStd">—</strong></span>
+          </div>
+          <div class="goal-row" id="goalRow" hidden>
+            <span class="goal-label" id="goalLabel">SUB-15.00</span>
+            <div class="goal-bar"><div class="goal-bar__fill" id="goalBarFill"></div></div>
+            <span class="goal-pct" id="goalPct">0%</span>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+          <input type="search" class="arch-input arch-input--sm" id="solveSearchInput" placeholder="筛选备注 / 标签 / 打乱..." data-i18n-placeholder="ph_search">
+          <select class="arch-select arch-select--xs" id="solveFilterPenalty" aria-label="Filter penalty">
+            <option value="all" data-i18n="filter_all">全部</option>
+            <option value="ok">OK</option>
+            <option value="+2">+2</option>
+            <option value="dnf">DNF</option>
+            <option value="comment" data-i18n="filter_noted">有备注</option>
+          </select>
+        </div>
+
+        <!-- Solve List -->
+        <div class="solve-list-wrap" id="solveListWrap">
+          <table class="solve-table" id="solveTable">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col" data-i18n="col_time">成绩</th>
+                <th scope="col">AO5</th>
+                <th scope="col">AO12</th>
+                <th scope="col" data-i18n="col_note">标记</th>
+              </tr>
+            </thead>
+            <tbody id="solveTableBody"></tbody>
+          </table>
+          <div class="empty-state" id="solveEmptyState">
+            <span class="empty-state__eyebrow">NO RECORDS</span>
+            <p class="empty-state__text" data-i18n="empty_solves">按住空格键准备，松开开始计时。</p>
+          </div>
+        </div>
+
+        <!-- Data Footer -->
+        <div class="panel__footer">
+          <button type="button" class="nav-link nav-link--xs" id="btnExportImport" data-i18n="btn_io">导入 / 导出</button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="nav-link nav-link--xs" id="btnCopySummary" data-i18n="btn_summary">复制摘要</button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="nav-link nav-link--xs" id="btnOpenStatsModal" data-i18n="btn_full_stats">详细统计</button>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: Monumental Timer -->
+      <section class="timer-stage" id="timerStage" aria-label="Timer Stage">
+        <!-- Corner registration ticks -->
+        <span class="stage-tick stage-tick--tl" aria-hidden="true"></span>
+        <span class="stage-tick stage-tick--tr" aria-hidden="true"></span>
+        <span class="stage-tick stage-tick--bl" aria-hidden="true"></span>
+        <span class="stage-tick stage-tick--br" aria-hidden="true"></span>
+
+        <!-- Top status strip -->
+        <div class="timer-status-row">
+          <svg class="stage-star" id="stageStar" width="14" height="14" viewBox="0 0 49 49" fill="currentColor" aria-hidden="true">
+            <path d="m24.5 0 3.3 21.2L49 24.5l-21.2 3.3L24.5 49l-3.3-21.2L0 24.5l21.2-3.3L24.5 0z"/>
+          </svg>
+          <span class="state-chip" id="timerStateChip">IDLE // READY</span>
+          <span class="state-sub" id="timerSubStatus"></span>
+          <span class="pb-badge" id="pbBadge" hidden>NEW PB</span>
+        </div>
+
+        <!-- Main Time Display / Touch Target -->
+        <div class="timer-hit-zone" id="timerHitZone" role="button" tabindex="0" aria-label="Hold to ready, release to start timer">
+          <div class="timer-display" id="timerDisplay" aria-live="off">0.00</div>
+          <div class="timer-delta" id="timerDelta" aria-live="polite"></div>
+
+          <!-- Dual-pad indicator (shown when dual-pad mode is active) -->
+          <div class="dual-pad-row" id="dualPadRow" hidden>
+            <span class="dual-pad" id="padLeft">L CTRL</span>
+            <span class="dual-pad-sep">+</span>
+            <span class="dual-pad" id="padRight">R CTRL</span>
+          </div>
+
+          <!-- Multi-phase progress pills (shown when phases > 1) -->
+          <div class="phase-strip" id="phaseStrip" hidden></div>
+        </div>
+
+        <!-- Typing Mode Input (shown when inputMode === 'typing') -->
+        <form class="typing-form" id="typingForm" hidden autocomplete="off">
+          <input type="text" class="typing-input" id="typingInput" placeholder="12.34 / 1234 / 1:02.34+ / DNF" aria-label="Enter time manually">
+          <button type="submit" class="arch-btn arch-btn--primary" data-i18n="btn_record">记录</button>
+        </form>
+
+        <!-- Post-solve quick action bar -->
+        <div class="last-actions" id="lastActions" aria-label="Last solve actions">
+          <button type="button" class="action-tag" id="btnLastOk" data-penalty="0" disabled>OK</button>
+          <button type="button" class="action-tag" id="btnLastPlus2" data-penalty="2000" disabled>+2</button>
+          <button type="button" class="action-tag" id="btnLastDnf" data-penalty="-1" disabled>DNF</button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="action-tag" id="btnLastNote" disabled data-i18n="btn_note">备注</button>
+          <span class="nav-sep">/</span>
+          <button type="button" class="action-tag action-tag--danger" id="btnLastDelete" disabled data-i18n="btn_delete">删除</button>
+        </div>
+
+        <!-- Inline Quick Summary Strip below timer -->
+        <div class="stage-live-stats" id="stageLiveStats">
+          <span>MO3 <strong id="stageMo3">—</strong></span>
+          <span class="nav-sep">/</span>
+          <span>AO5 <strong id="stageAo5">—</strong></span>
+          <span class="nav-sep">/</span>
+          <span>AO12 <strong id="stageAo12">—</strong></span>
+          <span class="nav-sep hide-sm">/</span>
+          <span class="hide-sm">AO25 <strong id="stageAo25">—</strong></span>
+        </div>
+
+        <!-- Mobile-only quick instruction hint -->
+        <div class="stage-hint" id="stageHint" data-i18n="hint_timer">
+          长按空格键或轻触舞台进入就绪，松开开始计时
+        </div>
+
+        <!-- Exit Zen button (only visible in zen mode) -->
+        <button type="button" class="zen-exit-btn" id="btnExitZen" hidden>EXIT ZEN [F / ESC]</button>
+      </section>
+
+      <!-- RIGHT PANEL: Enhanced Multi-Tool Workbench -->
+      <aside class="panel panel--right" id="rightPanel" aria-label="Tools Workbench">
+        <div class="tool-tabs" role="tablist" aria-label="Workbench Tools">
+          <button type="button" role="tab" class="tool-tab is-active" aria-selected="true" data-tool="preview" id="tabPreview" data-i18n="tab_preview">预览</button>
+          <button type="button" role="tab" class="tool-tab" aria-selected="false" data-tool="charts" id="tabCharts" data-i18n="tab_charts">图表</button>
+          <button type="button" role="tab" class="tool-tab" aria-selected="false" data-tool="trainer" id="tabTrainer" data-i18n="tab_trainer">公式</button>
+          <button type="button" role="tab" class="tool-tab" aria-selected="false" data-tool="metro" id="tabMetro" data-i18n="tab_metro">节拍</button>
+          <button type="button" role="tab" class="tool-tab" aria-selected="false" data-tool="daily" id="tabDaily" data-i18n="tab_daily">日志</button>
+        </div>
+
+        <!-- TOOL 1: Scramble Visualizer (2D Net + Interactive 3D Orbit) -->
+        <div class="tool-pane is-active" data-tool-pane="preview" role="tabpanel" aria-labelledby="tabPreview">
+          <div class="pane-head">
+            <span class="pane-label" id="previewLabel">2D NET</span>
+            <div class="pane-actions">
+              <button type="button" class="nav-link nav-link--xs is-active" id="btnView2D">2D</button>
+              <span class="nav-sep">/</span>
+              <button type="button" class="nav-link nav-link--xs" id="btnView3D">3D</button>
+              <span class="nav-sep" id="sepReset3D" hidden>/</span>
+              <button type="button" class="nav-link nav-link--xs" id="btnReset3D" hidden data-i18n="btn_reset">重置</button>
+            </div>
+          </div>
+          <div class="visualizer-frame" id="visualizerFrame">
+            <span class="stage-tick stage-tick--tl" aria-hidden="true"></span>
+            <span class="stage-tick stage-tick--br" aria-hidden="true"></span>
+            <div class="visualizer-2d" id="visualizer2D"></div>
+            <canvas class="visualizer-3d" id="visualizer3D" hidden></canvas>
+          </div>
+          <p class="pane-foot-note" id="previewFootNote" data-i18n="note_preview_2d">实时模拟打乱序列后的展开图（U白 F绿 R红）。</p>
+        </div>
+
+        <!-- TOOL 2: Live Analytics Charts -->
+        <div class="tool-pane" data-tool-pane="charts" role="tabpanel" aria-labelledby="tabCharts" hidden>
+          <div class="pane-head">
+            <span class="pane-label" data-i18n="label_trend">趋势与分布</span>
+            <div class="pane-actions">
+              <button type="button" class="nav-link nav-link--xs is-active" data-chart-mode="trend" id="btnChartTrend" data-i18n="chart_trend">趋势</button>
+              <span class="nav-sep">/</span>
+              <button type="button" class="nav-link nav-link--xs" data-chart-mode="hist" id="btnChartHist" data-i18n="chart_hist">分布</button>
+              <span class="nav-sep">/</span>
+              <button type="button" class="nav-link nav-link--xs" data-chart-mode="phase" id="btnChartPhase" data-i18n="chart_phase">分段</button>
+            </div>
+          </div>
+          <div class="chart-stage" id="chartStage"></div>
+          <div class="chart-legend" id="chartLegend"></div>
+        </div>
+
+        <!-- TOOL 3: Built-in Algorithm Trainer (PLL / OLL) -->
+        <div class="tool-pane" data-tool-pane="trainer" role="tabpanel" aria-labelledby="tabTrainer" hidden>
+          <div class="pane-head">
+            <span class="pane-label" data-i18n="label_trainer">公式训练库</span>
+            <div class="pane-actions">
+              <button type="button" class="nav-link nav-link--xs is-active" data-alg-set="pll" id="btnAlgPll">PLL</button>
+              <span class="nav-sep">/</span>
+              <button type="button" class="nav-link nav-link--xs" data-alg-set="oll" id="btnAlgOll">OLL</button>
+            </div>
+          </div>
+          <div class="alg-toolbar">
+            <input type="search" class="arch-input arch-input--sm" id="algSearchInput" placeholder="搜索编号 / 名称..." data-i18n-placeholder="ph_alg_search">
+            <button type="button" class="arch-btn arch-btn--xs" id="btnAlgRandom" data-i18n="btn_random_case">随机练习</button>
+          </div>
+          <div class="alg-list" id="algList"></div>
+        </div>
+
+        <!-- TOOL 4: Precision Web Audio Metronome -->
+        <div class="tool-pane" data-tool-pane="metro" role="tabpanel" aria-labelledby="tabMetro" hidden>
+          <div class="pane-head">
+            <span class="pane-label">TPS METRONOME</span>
+            <span class="pane-label pane-label--muted" id="metroStatusLabel">STOPPED</span>
+          </div>
+          <div class="metro-body">
+            <div class="metro-bpm-display">
+              <span class="metro-bpm-num" id="metroBpmDisplay">120</span>
+              <span class="metro-bpm-unit">BPM</span>
+            </div>
+            <div class="metro-beats" id="metroBeats" aria-hidden="true"></div>
+            <div class="metro-slider-row">
+              <button type="button" class="arch-btn arch-btn--xs" id="btnBpmMinus">-5</button>
+              <input type="range" class="arch-range" id="metroBpmSlider" min="30" max="320" step="1" value="120" aria-label="Metronome BPM">
+              <button type="button" class="arch-btn arch-btn--xs" id="btnBpmPlus">+5</button>
+            </div>
+            <div class="metro-meta-row">
+              <label class="ctrl-inline">
+                <span class="ctrl-label" data-i18n="label_accent">重拍</span>
+                <select class="arch-select arch-select--xs" id="metroAccentSelect">
+                  <option value="0" data-i18n="opt_off">无</option>
+                  <option value="2">2/4</option>
+                  <option value="4" selected>4/4</option>
+                  <option value="8">8/8</option>
+                </select>
+              </label>
+              <button type="button" class="arch-btn arch-btn--xs" id="btnMetroTap">TAP</button>
+            </div>
+            <div class="metro-actions">
+              <button type="button" class="arch-btn arch-btn--primary" id="btnMetroToggle" data-i18n="btn_start_metro">启动节拍器</button>
+            </div>
+            <p class="pane-foot-note" data-i18n="note_metro">建议配合 F2L 慢拧或 TPS 匀速训练。按 M 键可快速启停。</p>
+          </div>
+        </div>
+
+        <!-- TOOL 5: Daily Volume Heatmap & Cross-Session Overview -->
+        <div class="tool-pane" data-tool-pane="daily" role="tabpanel" aria-labelledby="tabDaily" hidden>
+          <div class="pane-head">
+            <span class="pane-label" data-i18n="label_daily">训练日志</span>
+            <span class="pane-label pane-label--muted" id="dailyStreakBadge">0 DAY</span>
+          </div>
+          <div class="daily-kpis" id="dailyKpis">
+            <div class="daily-kpi"><span class="kpi-label" data-i18n="lbl_today">今日</span><strong id="dailyTodayCount">0</strong></div>
+            <div class="daily-kpi"><span class="kpi-label" data-i18n="lbl_week">近7天</span><strong id="dailyWeekCount">0</strong></div>
+            <div class="daily-kpi"><span class="kpi-label" data-i18n="lbl_total_all">总计</span><strong id="dailyTotalCount">0</strong></div>
+          </div>
+          <div class="heatmap-wrap" id="heatmapWrap"></div>
+          <div class="pane-subhead" data-i18n="label_session_overview">各会话概览</div>
+          <div class="cross-session-list" id="crossSessionList"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM ARCHITECTURAL SEPARATOR BAR -->
+    <footer class="a-separator bottom-bar" role="contentinfo">
+      <span class="a-triangle a-triangle--left" aria-hidden="true"></span>
+      <nav class="bottom-nav" aria-label="Workspace Navigation">
+        <button type="button" class="nav-link nav-link--xs" id="btnToggleLeftPanel" data-i18n="foot_solves">成绩栏</button>
+        <span class="nav-sep">/</span>
+        <button type="button" class="nav-link nav-link--xs" id="btnToggleRightPanel" data-i18n="foot_tools">工具栏</button>
+        <span class="nav-sep">/</span>
+        <button type="button" class="nav-link nav-link--xs" id="btnToggleInspection">
+          <span data-i18n="foot_insp">观察</span>: <strong id="inspQuickLabel">OFF</strong>
+        </button>
+        <span class="nav-sep hide-sm">/</span>
+        <button type="button" class="nav-link nav-link--xs hide-sm" id="btnToggleInputMode">
+          <span data-i18n="foot_mode">模式</span>: <strong id="modeQuickLabel">TIMER</strong>
+        </button>
+        <span class="nav-sep hide-sm">/</span>
+        <button type="button" class="nav-link nav-link--xs hide-sm" id="btnToggleSound">
+          <span data-i18n="foot_sound">音效</span>: <strong id="soundQuickLabel">ON</strong>
+        </button>
+        <span class="nav-sep hide-md">/</span>
+        <span class="bottom-telemetry hide-md" id="bottomTelemetry">READY // 0.001S</span>
+      </nav>
+      <span class="a-triangle a-triangle--right" aria-hidden="true"></span>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- MODAL: Settings -->
+  <dialog class="arch-dialog" id="dlgSettings" closedby="any" aria-labelledby="dlgSettingsTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">CONFIG // PREFERENCES</span>
+          <h1 class="dlg-title" id="dlgSettingsTitle" data-i18n="title_settings">系统设置</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+
+      <div class="dlg-body settings-grid">
+        <fieldset class="settings-group">
+          <legend data-i18n="grp_timer">计时引擎</legend>
+
+          <label class="field-row">
+            <span data-i18n="set_input_mode">输入方式</span>
+            <select class="arch-select" id="setInputMode">
+              <option value="timer" data-i18n="mode_timer">计时器 (空格/触控)</option>
+              <option value="dual" data-i18n="mode_dual">双手垫模式 (左/右 Ctrl)</option>
+              <option value="typing" data-i18n="mode_typing">手动录入</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_precision">显示精度</span>
+            <select class="arch-select" id="setPrecision">
+              <option value="3">0.001s (3位)</option>
+              <option value="2">0.01s (2位)</option>
+              <option value="1">0.1s (1位)</option>
+              <option value="0">1s (整数)</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_hold_delay">启动冻结延迟</span>
+            <select class="arch-select" id="setHoldDelay">
+              <option value="0">0ms (即按即起)</option>
+              <option value="200">200ms</option>
+              <option value="300">300ms</option>
+              <option value="550">550ms (WCA 推荐)</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_update_mode">计时中显示</span>
+            <select class="arch-select" id="setUpdateMode">
+              <option value="full" data-i18n="upd_full">实时毫秒</option>
+              <option value="seconds" data-i18n="upd_seconds">仅显示秒</option>
+              <option value="hidden" data-i18n="upd_hidden">隐藏时间 (防分心)</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_inspection">WCA 15秒观察</span>
+            <input type="checkbox" class="arch-check" id="setInspection">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_voice">观察语音播报 (8s/12s)</span>
+            <input type="checkbox" class="arch-check" id="setVoice">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_phases">分段计时阶段数</span>
+            <select class="arch-select" id="setPhases">
+              <option value="1">1 (单段标准)</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4 (CFOP: Cross/F2L/OLL/PLL)</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </label>
+
+          <label class="field-row" id="phaseLabelsRow">
+            <span data-i18n="set_phase_labels">阶段标签 (逗号分隔)</span>
+            <input type="text" class="arch-input" id="setPhaseLabels" placeholder="Cross,F2L,OLL,PLL">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_min_time">防误触最短时长 (ms)</span>
+            <input type="number" class="arch-input arch-input--num" id="setMinTime" min="0" max="5000" step="50">
+          </label>
+        </fieldset>
+
+        <fieldset class="settings-group">
+          <legend data-i18n="grp_display">外观与反馈</legend>
+
+          <label class="field-row">
+            <span data-i18n="set_theme">视觉主题</span>
+            <select class="arch-select" id="setTheme">
+              <option value="paper">LIGHT (纸墨 · 主页默认)</option>
+              <option value="void">DARK (深空反色)</option>
+              <option value="auto">AUTO (跟随系统)</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_lang">界面语言</span>
+            <select class="arch-select" id="setLang">
+              <option value="zh">中文 (ZH)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_timer_scale">计时器字号比例</span>
+            <input type="range" class="arch-range" id="setTimerScale" min="0.7" max="1.35" step="0.05">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_scramble_scale">打乱字号比例</span>
+            <input type="range" class="arch-range" id="setScrambleScale" min="0.8" max="1.35" step="0.05">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_bg_waves">动态拓扑背景线条</span>
+            <input type="checkbox" class="arch-check" id="setBgWaves">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_sound">提示音效</span>
+            <input type="checkbox" class="arch-check" id="setSound">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_pb_fx">破纪录提示 (PB Flash)</span>
+            <input type="checkbox" class="arch-check" id="setPbFx">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_goal">当前会话目标 (秒，0=关闭)</span>
+            <input type="number" class="arch-input arch-input--num" id="setGoalSeconds" min="0" max="600" step="0.5">
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="dlg-foot">
+        <button type="button" class="arch-btn" id="btnResetSettings" data-i18n="btn_reset_settings">恢复默认</button>
+        <button type="button" class="arch-btn arch-btn--primary" data-close-dialog data-i18n="btn_done">完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Sessions Manager -->
+  <dialog class="arch-dialog" id="dlgSessions" closedby="any" aria-labelledby="dlgSessionsTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">ARCHIVE // SESSIONS</span>
+          <h1 class="dlg-title" id="dlgSessionsTitle" data-i18n="title_sessions">会话管理</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dlg-body">
+        <form class="inline-create-row" id="createSessionForm">
+          <input type="text" class="arch-input" id="newSessionName" placeholder="新会话名称（如 3x3 OH 训练）" data-i18n-placeholder="ph_new_session" required>
+          <select class="arch-select" id="newSessionEvent" aria-label="New session event"></select>
+          <button type="submit" class="arch-btn arch-btn--primary" data-i18n="btn_create">创建</button>
+        </form>
+        <div class="session-manager-list" id="sessionManagerList"></div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="arch-btn arch-btn--primary" data-close-dialog data-i18n="btn_done">完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Solve Detail / Edit -->
+  <dialog class="arch-dialog arch-dialog--md" id="dlgSolve" closedby="any" aria-labelledby="dlgSolveTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow" id="solveDetailEyebrow">SOLVE #1</span>
+          <h1 class="dlg-title dlg-title--mono" id="dlgSolveTitle">0.00</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dlg-body solve-detail-body">
+        <div class="detail-meta-line" id="solveDetailMeta"></div>
+
+        <div class="detail-penalty-row">
+          <button type="button" class="arch-btn" id="detailPenOk">OK</button>
+          <button type="button" class="arch-btn" id="detailPenPlus2">+2</button>
+          <button type="button" class="arch-btn" id="detailPenDnf">DNF</button>
+          <span class="spacer"></span>
+          <button type="button" class="arch-btn" id="detailRetryBtn" data-i18n="btn_retry_scramble">重试此打乱</button>
+        </div>
+
+        <div class="detail-block">
+          <div class="detail-block__label">
+            <span data-i18n="lbl_scramble">打乱公式</span>
+            <button type="button" class="nav-link nav-link--xs" id="detailCopyScramble" data-i18n="btn_copy">复制</button>
+          </div>
+          <div class="detail-scramble" id="solveDetailScramble"></div>
+        </div>
+
+        <div class="detail-block" id="detailPhasesBlock" hidden>
+          <div class="detail-block__label" data-i18n="lbl_phases">分段详情</div>
+          <div id="solveDetailPhases"></div>
+        </div>
+
+        <div class="detail-block">
+          <div class="detail-block__label" data-i18n="lbl_comment">备注 / 标签</div>
+          <textarea class="arch-textarea" id="solveDetailComment" rows="2" placeholder="记录解法、失误或亮点..."></textarea>
+          <div class="quick-tags" id="solveQuickTags">
+            <button type="button" class="tag-chip" data-tag="#PB">#PB</button>
+            <button type="button" class="tag-chip" data-tag="#Lucky">#Lucky</button>
+            <button type="button" class="tag-chip" data-tag="#XCross">#XCross</button>
+            <button type="button" class="tag-chip" data-tag="#PLLSkip">#PLLSkip</button>
+            <button type="button" class="tag-chip" data-tag="#Lockup">#Lockup</button>
+            <button type="button" class="tag-chip" data-tag="#Pop">#Pop</button>
+          </div>
+        </div>
+
+        <div class="detail-block">
+          <div class="detail-block__label" data-i18n="lbl_raw_edit">微调原始时间 (秒)</div>
+          <div class="inline-create-row">
+            <input type="number" class="arch-input arch-input--num" id="solveDetailRawTime" step="0.001" min="0.01">
+            <button type="button" class="arch-btn" id="detailSaveRawTime" data-i18n="btn_apply">应用</button>
+          </div>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="arch-btn arch-btn--danger" id="detailDeleteBtn" data-i18n="btn_delete">删除</button>
+        <span class="spacer"></span>
+        <button type="button" class="arch-btn arch-btn--primary" id="detailSaveBtn" data-i18n="btn_save_close">保存并关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Full Statistics / Average Breakdown -->
+  <dialog class="arch-dialog" id="dlgStats" closedby="any" aria-labelledby="dlgStatsTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">TELEMETRY // BREAKDOWN</span>
+          <h1 class="dlg-title" id="dlgStatsTitle" data-i18n="title_stats">详细统计报告</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dlg-body">
+        <div id="statsModalContent"></div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="arch-btn" id="btnCopyStatsModal" data-i18n="btn_copy_report">复制报告</button>
+        <button type="button" class="arch-btn arch-btn--primary" data-close-dialog data-i18n="btn_done">完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Import / Export (csTimer compatible!) -->
+  <dialog class="arch-dialog arch-dialog--md" id="dlgIO" closedby="any" aria-labelledby="dlgIOTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">DATA // CSTIMER COMPATIBLE</span>
+          <h1 class="dlg-title" id="dlgIOTitle" data-i18n="title_io">数据导入与导出</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dlg-body io-body">
+        <div class="io-section">
+          <div class="io-section__title" data-i18n="io_export">导出备份</div>
+          <p class="io-desc" data-i18n="io_export_desc">支持导出为 csTimer 100% 兼容 JSON 格式、CHRONO 完整备份 JSON 或 CSV 表格。</p>
+          <div class="btn-row">
+            <button type="button" class="arch-btn arch-btn--primary" id="btnExportCsTimer" data-i18n="btn_exp_cstimer">导出 csTimer JSON</button>
+            <button type="button" class="arch-btn" id="btnExportCsv" data-i18n="btn_exp_csv">导出当前会话 CSV</button>
+            <button type="button" class="arch-btn" id="btnExportNative" data-i18n="btn_exp_native">导出完整备份</button>
+          </div>
+        </div>
+
+        <div class="io-section">
+          <div class="io-section__title" data-i18n="io_import">导入数据</div>
+          <p class="io-desc" data-i18n="io_import_desc">可直接上传 csTimer 导出的 .txt / .json 文件，或 CHRONO 备份文件。</p>
+          <div class="btn-row">
+            <label class="arch-btn arch-btn--primary file-btn">
+              <span data-i18n="btn_pick_file">选择文件导入</span>
+              <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" hidden>
+            </label>
+            <button type="button" class="arch-btn" id="btnLoadSampleData" data-i18n="btn_load_sample">生成演示数据 (40次)</button>
+          </div>
+          <div class="io-status" id="ioStatusMsg"></div>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="arch-btn" data-close-dialog data-i18n="btn_done">完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Custom / Edit Scramble -->
+  <dialog class="arch-dialog arch-dialog--sm" id="dlgScramble" closedby="any" aria-labelledby="dlgScrambleTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">SCRAMBLE // OVERRIDE</span>
+          <h1 class="dlg-title" id="dlgScrambleTitle" data-i18n="title_edit_scramble">编辑 / 输入打乱</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dlg-body">
+        <textarea class="arch-textarea arch-textarea--mono" id="customScrambleInput" rows="4" placeholder="R U R' U' ..."></textarea>
+        <p class="io-desc" data-i18n="hint_custom_scramble">应用后将自动锁定该打乱并更新 2D/3D 预览。</p>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="arch-btn" data-close-dialog data-i18n="btn_cancel">取消</button>
+        <button type="button" class="arch-btn arch-btn--primary" id="btnApplyCustomScramble" data-i18n="btn_apply">应用</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Keyboard Shortcuts & About -->
+  <dialog class="arch-dialog arch-dialog--md" id="dlgHelp" closedby="any" aria-labelledby="dlgHelpTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">INDEX // SHORTCUTS</span>
+          <h1 class="dlg-title" id="dlgHelpTitle" data-i18n="title_help">快捷键与说明</h1>
+        </div>
+        <button type="button" class="dlg-close" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dlg-body">
+        <table class="shortcuts-table">
+          <tbody>
+            <tr><td><kbd>Space</kbd> / Touch</td><td data-i18n="hk_space">准备 / 开始 / 停止 / 记录分段</td></tr>
+            <tr><td><kbd>L-Ctrl</kbd> + <kbd>R-Ctrl</kbd></td><td data-i18n="hk_dual">双手垫模式触发</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td data-i18n="hk_esc">取消当前计时或关闭弹窗</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>N</kbd></td><td data-i18n="hk_next">生成新打乱</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>P</kbd></td><td data-i18n="hk_prev">返回上一条打乱</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>L</kbd></td><td data-i18n="hk_lock">锁定 / 解锁打乱</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>2</kbd></td><td data-i18n="hk_plus2">最近一次切换 +2</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>D</kbd></td><td data-i18n="hk_dnf">最近一次切换 DNF</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>Del</kbd></td><td data-i18n="hk_del">删除最近一次成绩</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td data-i18n="hk_undo">撤销上一次操作</td></tr>
+            <tr><td><kbd>I</kbd></td><td data-i18n="hk_insp">开关 WCA 15秒观察</td></tr>
+            <tr><td><kbd>M</kbd></td><td data-i18n="hk_metro">启停 TPS 节拍器</td></tr>
+            <tr><td><kbd>T</kbd></td><td data-i18n="hk_theme">切换视觉主题</td></tr>
+            <tr><td><kbd>F</kbd></td><td data-i18n="hk_zen">进入 / 退出专注模式</td></tr>
+            <tr><td><kbd>?</kbd></td><td data-i18n="hk_help">打开快捷键说明</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dlg-foot">
+        <span class="dlg-foot-note">CHRONO // Design Language inspired by xrjprogram.github.io</span>
+        <button type="button" class="arch-btn arch-btn--primary" data-close-dialog data-i18n="btn_done">完成</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL: Confirmation Dialog (no native window.confirm) -->
+  <dialog class="arch-dialog arch-dialog--sm" id="dlgConfirm" aria-labelledby="dlgConfirmTitle">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <div>
+          <span class="dlg-eyebrow">CONFIRM // ACTION</span>
+          <h1 class="dlg-title" id="dlgConfirmTitle">确认操作</h1>
+        </div>
+      </div>
+      <div class="dlg-body">
+        <p class="confirm-msg" id="dlgConfirmMsg"></p>
+      </div>
+      <form method="dialog" class="dlg-foot">
+        <button type="submit" value="cancel" class="arch-btn" autofocus data-i18n="btn_cancel">取消</button>
+        <button type="submit" value="confirm" class="arch-btn arch-btn--danger" id="dlgConfirmOkBtn" data-i18n="btn_confirm">确认</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modules (classic defer scripts so file:// double-click works seamlessly) -->
+  <script defer src="./js/i18n.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/scrambles.js"></script>
+  <script defer src="./js/visualizer.js"></script>
+  <script defer src="./js/stats.js"></script>
+  <script defer src="./js/charts.js"></script>
+  <script defer src="./js/background.js"></script>
+  <script defer src="./js/timer.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
