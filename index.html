@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#fcfdfd" id="metaThemeColor">
-  <meta name="description" content="CHRONO — 极简建筑感魔方竞速计时工作站，全面增强 csTimer 功能，支持全项目打乱、2D/3D 实时还原预览、BPA/WPA 预测、分段计时、算法训练器与 csTimer 数据无损互通。">
-  <title>CHRONO // Enhanced Speedcubing Workstation</title>
+  <meta name="description" content="cybercuber — 极简建筑感魔方竞速计时工作站，全面增强 csTimer 功能，支持全项目打乱、2D/3D 实时还原预览、BPA/WPA 预测、分段计时、算法训练器与 csTimer 数据无损互通。">
+  <title>cybercuber // Speedcubing Workstation</title>
 
   <link rel="stylesheet" href="./css/styles.css">
 
@@ -37,46 +37,57 @@
 
       <div class="top-bar__inner">
         <div class="top-bar__brand">
-          <button type="button" class="brand-mark-btn" id="btnBrandAbout" title="CHRONO // Workstation">
-            <span class="seg-logo" aria-hidden="true">
-              <span class="seg-char seg-char--c"><i></i><b></b><s></s></span>
-              <span class="seg-char seg-char--h"><i></i><em></em><b></b></span>
-              <span class="seg-char seg-char--r"><i></i><em></em><b></b><s></s></span>
-            </span>
-            <span class="brand-title">CHRONO</span>
+          <button type="button" class="brand-mark-btn" id="btnBrandAbout" title="cybercuber" aria-label="cybercuber">
+            <span class="brand-title">cybercuber</span>
             <svg class="brand-star" width="12" height="12" viewBox="0 0 49 49" fill="currentColor" aria-hidden="true">
               <path d="m24.5 0 3.3 21.2L49 24.5l-21.2 3.3L24.5 49l-3.3-21.2L0 24.5l21.2-3.3L24.5 0z"/>
             </svg>
           </button>
-          <span class="nav-sep hide-sm">/</span>
-          <span class="morse-strip hide-lg" id="morseStrip" aria-hidden="true">-.-. .... .-. --- -. ---  /  -.-. ..- -... .</span>
         </div>
 
         <div class="top-bar__controls" role="group" aria-label="Primary controls">
-          <label class="ctrl-inline" title="Scramble Category">
-            <span class="ctrl-label hide-md" data-i18n="label_event">PROJECT</span>
+          <label class="ctrl-inline" title="Event / Scramble Category">
             <select class="arch-select" id="eventSelect" aria-label="Scramble Event"></select>
           </label>
           <span class="nav-sep">/</span>
           <label class="ctrl-inline" title="Active Session">
-            <span class="ctrl-label hide-md" data-i18n="label_session">SESSION</span>
             <select class="arch-select arch-select--session" id="sessionSelect" aria-label="Active Session"></select>
           </label>
-          <button type="button" class="nav-link" id="btnOpenSessions" title="Manage Sessions">
-            <span data-i18n="nav_sessions">会话</span>
-          </button>
-          <span class="nav-sep hide-sm">/</span>
-          <button type="button" class="nav-link hide-sm" id="btnToggleLang" title="Switch Language">EN</button>
-          <span class="nav-sep hide-sm">/</span>
-          <button type="button" class="nav-link" id="btnCycleTheme" title="Cycle Theme (Paper / Void / Parchment)">
-            <span id="themeBadgeLabel">PAPER</span>
-          </button>
           <span class="nav-sep">/</span>
-          <button type="button" class="nav-link" id="btnOpenSettings" data-i18n="nav_settings">设置</button>
-          <span class="nav-sep hide-sm">/</span>
-          <button type="button" class="nav-link hide-sm" id="btnToggleZen" title="Zen Mode (F)" data-i18n="nav_zen">专注</button>
-          <span class="nav-sep hide-sm">/</span>
-          <button type="button" class="nav-link hide-sm" id="btnOpenHelp" title="Shortcuts (?)">?</button>
+          <div class="top-icon-group">
+            <button type="button" class="icon-btn" id="btnOpenSessions" title="会话管理 / Sessions" aria-label="Sessions">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="4"/>
+                <rect x="3" y="10" width="18" height="4"/>
+                <rect x="3" y="16" width="18" height="4"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnOpenSettings" title="系统设置 / Settings" aria-label="Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7"/>
+                <line x1="4" y1="12" x2="20" y2="12"/>
+                <line x1="4" y1="17" x2="20" y2="17"/>
+                <rect x="7" y="5" width="3" height="4" fill="var(--bg)"/>
+                <rect x="14" y="10" width="3" height="4" fill="var(--bg)"/>
+                <rect x="9" y="15" width="3" height="4" fill="var(--bg)"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnToggleZen" title="专注模式 / Zen (F)" aria-label="Zen Mode">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <polyline points="8 3 3 3 3 8"/>
+                <polyline points="16 3 21 3 21 8"/>
+                <polyline points="3 16 3 21 8 21"/>
+                <polyline points="21 16 21 21 16 21"/>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnOpenHelp" title="快捷键与说明 / Shortcuts (?)" aria-label="Help">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.8c0 1.6-2.5 2.2-2.5 3.9"/>
+                <line x1="12" y1="17.2" x2="12" y2="17.6"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -777,7 +788,7 @@
         </table>
       </div>
       <div class="dlg-foot">
-        <span class="dlg-foot-note">CHRONO // Design Language inspired by xrjprogram.github.io</span>
+        <span class="dlg-foot-note">cybercuber // Design Language inspired by xrjprogram.github.io</span>
         <button type="button" class="arch-btn arch-btn--primary" data-close-dialog data-i18n="btn_done">完成</button>
       </div>
     </div>

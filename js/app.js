@@ -142,7 +142,6 @@
     document.documentElement.setAttribute('data-theme', resolved);
     var meta = $('metaThemeColor');
     if (meta) meta.setAttribute('content', resolved === 'void' ? '#07101e' : '#fcfdfd');
-    $('themeBadgeLabel').textContent = settings.theme === 'auto' ? 'AUTO' : (resolved === 'void' ? 'DARK' : 'LIGHT');
     Chrono.background.refreshColors();
     if (view3D && currentCubeObj) Chrono.visualizer.draw3D();
     if (settings.activeTool === 'charts') renderActiveChart();
@@ -279,6 +278,7 @@
   function updateVisualizerMode() {
     var has3D = !!currentCubeObj;
     var show3D = view3D && has3D;
+    $('visualizerFrame').classList.toggle('is-3d-active', show3D);
     $('visualizer2D').hidden = show3D;
     $('visualizer3D').hidden = !show3D;
     $('btnView2D').classList.toggle('is-active', !show3D);
@@ -806,7 +806,7 @@
       var star = $('stageStar');
       var sub = $('timerSubStatus');
       chip.className = 'state-chip';
-      star.className = 'stage-star';
+      star.setAttribute('class', 'stage-star');
       disp.classList.remove('state-holding', 'state-ready', 'state-inspection', 'state-inspection-warn', 'is-hidden-pulse', 'state-dnf', 'state-pb');
 
       var timing = st === 'running';
@@ -924,21 +924,15 @@
     $('btnOpenSettings').addEventListener('click', openSettingsModal);
     $('btnOpenHelp').addEventListener('click', function () { $('dlgHelp').showModal(); });
     $('btnBrandAbout').addEventListener('click', function () { $('dlgHelp').showModal(); });
-    $('btnToggleLang').addEventListener('click', function () {
-      settings.lang = settings.lang === 'zh' ? 'en' : 'zh';
-      persistSettings();
-      Chrono.i18n.applyDom(settings.lang);
-      $('btnToggleLang').textContent = settings.lang === 'zh' ? 'EN' : '中文';
-      applyScalesAndPanels();
-      renderScramble();
-    });
-    $('btnCycleTheme').addEventListener('click', function () {
-      settings.theme = settings.theme === 'paper' ? 'void' : 'paper';
-      persistSettings();
-      applyTheme();
-    });
     $('btnToggleZen').addEventListener('click', function () {
       document.body.classList.toggle('is-zen');
+    });
+    // Blur non-dialog buttons after pointer click so Spacebar always controls the timer
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (btn && !btn.closest('dialog') && e.detail > 0) {
+        btn.blur();
+      }
     });
     $('btnExitZen').addEventListener('click', function () {
       document.body.classList.remove('is-zen');
@@ -1007,7 +1001,7 @@
       var p = settings.precision;
       var sum = Chrono.stats.computeSummary(sess.solves, sess.goalMs);
       var txt = [
-        'CHRONO // ' + sess.name + ' (' + Chrono.scrambles.getEventLabel(sess.event) + ')',
+        'cybercuber // ' + sess.name + ' (' + Chrono.scrambles.getEventLabel(sess.event) + ')',
         'Solves: ' + sum.valid + '/' + sum.total,
         'Best: ' + Chrono.stats.formatMs(sum.best, p) + ' | Mean: ' + Chrono.stats.formatMs(sum.mean, p),
         'ao5: ' + Chrono.stats.formatMs(sum.ao5, p) + ' | ao12: ' + Chrono.stats.formatMs(sum.ao12, p)
@@ -1095,9 +1089,8 @@
         return;
       }
 
-      // Spacebar timer trigger (if not typing inside input or activating a button while idle)
-      if (e.code === 'Space' && settings.inputMode === 'timer' && !inField) {
-        if (tag === 'BUTTON' && !Chrono.timer.isActive()) return;
+      // Spacebar timer trigger (works even if a toolbar button had focus; only skips text inputs/selects)
+      if ((e.code === 'Space' || e.key === ' ') && settings.inputMode === 'timer' && !inField) {
         e.preventDefault();
         if (!e.repeat) Chrono.timer.pressDown();
         return;
@@ -1134,7 +1127,11 @@
       if (!e.ctrlKey && !e.altKey && !e.metaKey) {
         var k = e.key.toLowerCase();
         if (k === 'f') { document.body.classList.toggle('is-zen'); }
-        else if (k === 't') { $('btnCycleTheme').click(); }
+        else if (k === 't') {
+          settings.theme = resolveTheme(settings.theme) === 'void' ? 'paper' : 'void';
+          persistSettings();
+          applyTheme();
+        }
         else if (k === 'i') { $('btnToggleInspection').click(); }
         else if (k === 'm') { toggleMetronome(); }
         else if (e.key === '?') { $('dlgHelp').showModal(); }
@@ -1146,7 +1143,7 @@
         Chrono.timer.onDualKeyUp(e.code === 'ControlLeft' ? 'L' : 'R');
         return;
       }
-      if (e.code === 'Space' && settings.inputMode === 'timer') {
+      if ((e.code === 'Space' || e.key === ' ') && settings.inputMode === 'timer') {
         Chrono.timer.pressUp();
       }
     });
@@ -1294,7 +1291,6 @@
     bindSetting('setTheme', 'theme', null, applyTheme);
     bindSetting('setLang', 'lang', null, function () {
       Chrono.i18n.applyDom(settings.lang);
-      $('btnToggleLang').textContent = settings.lang === 'zh' ? 'EN' : '中文';
       renderScramble();
     });
     bindSetting('setTimerScale', 'timerScale', function (el) { return Number(el.value); });
@@ -1513,7 +1509,6 @@
   // ---------- Boot ----------
   function init() {
     Chrono.i18n.applyDom(settings.lang);
-    $('btnToggleLang').textContent = settings.lang === 'zh' ? 'EN' : '中文';
 
     populateEventSelects();
     setupDialogs();

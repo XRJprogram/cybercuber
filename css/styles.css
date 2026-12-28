@@ -324,51 +324,39 @@ body.is-zen .bg-waves-canvas {
   color: var(--signal-bright);
 }
 
-/* Minimal 3-segment architectural logo mark echoing xrjprogram.github.io */
-.seg-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 1rem;
-}
-.seg-char {
-  position: relative;
-  display: inline-block;
-  width: 8px;
-  height: 100%;
-}
-.seg-char i, .seg-char em, .seg-char b, .seg-char s {
-  position: absolute;
-  display: block;
-  background: var(--ink);
-  font-style: normal;
-  text-decoration: none;
-}
-/* C */
-.seg-char--c i { left: 0; top: 0; width: 2.5px; height: 100%; }
-.seg-char--c b { left: 0; right: 0; top: 0; height: 1.5px; }
-.seg-char--c s { left: 0; right: 0; bottom: 0; height: 1.5px; }
-/* H */
-.seg-char--h i { left: 0; top: 0; width: 2.5px; height: 100%; }
-.seg-char--h em { right: 0; top: 0; width: 2.5px; height: 100%; }
-.seg-char--h b { left: 0; right: 0; top: calc(50% - 0.75px); height: 1.5px; }
-/* R (matching xrjprogram.github.io notched vertical stem) */
-.seg-char--r i { left: 0; top: 0; width: 2.5px; height: 100%; }
-.seg-char--r em {
-  right: 0; top: 0; width: 2.5px; height: 100%;
-  -webkit-mask-image: radial-gradient(circle 2.4px at 100% 50%, transparent 0, transparent 2.4px, #000 2.7px);
-  mask-image: radial-gradient(circle 2.4px at 100% 50%, transparent 0, transparent 2.4px, #000 2.7px);
-}
-.seg-char--r b { left: 0; right: 0; top: 0; height: 1.5px; }
-.seg-char--r s { left: 0; right: 0; top: calc(50% - 0.75px); height: 1.5px; }
-
 .brand-title {
-  font-family: "Bigger Display", var(--font-timer);
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: 0.12em;
+  font-family: var(--font-timer);
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
   line-height: 1;
   transition: color 0.18s ease;
+}
+.top-icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.icon-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink-2);
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.icon-btn:hover {
+  color: var(--signal-bright);
+  background: var(--bg-hover);
+}
+.icon-btn svg {
+  display: block;
 }
 .brand-star {
   color: var(--ink);
@@ -404,24 +392,7 @@ body.is-zen .bg-waves-canvas {
   to { transform: rotate(360deg); }
 }
 
-/* Signature cobalt shimmer morse strip */
-.morse-strip {
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  white-space: nowrap;
-  background: linear-gradient(90deg, var(--ink-muted) 0%, var(--ink-muted) 35%, var(--accent) 50%, var(--ink-muted) 65%, var(--ink-muted) 100%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: morseTravel 4.8s ease-in-out infinite;
-}
-@keyframes morseTravel {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
+
 
 .top-bar__controls {
   display: flex;
@@ -1490,6 +1461,15 @@ body.is-zen .zen-exit-btn {
   padding: 0.5rem;
   overflow: hidden;
 }
+.visualizer-frame.is-3d-active {
+  background: #000000;
+  border-color: #000000;
+  padding: 0;
+}
+.visualizer-frame.is-3d-active .stage-tick {
+  border-color: rgba(255, 255, 255, 0.45);
+  z-index: 2;
+}
 .visualizer-frame .stage-tick--tl { top: 5px; left: 5px; width: 8px; height: 8px; }
 .visualizer-frame .stage-tick--br { bottom: 5px; right: 5px; width: 8px; height: 8px; }
 
@@ -1509,6 +1489,7 @@ body.is-zen .zen-exit-btn {
   width: 100%;
   height: 100%;
   display: block;
+  background: #000000;
   cursor: grab;
   touch-action: none;
 }

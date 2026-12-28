@@ -197,6 +197,7 @@
     inspPenalty = 0;
     currentSolvePenalty = 0;
     phaseSplits = [];
+    ignoreRelease = false;
     padLeftDown = false;
     padRightDown = false;
     hooks.onPadChange(false, false, false);
@@ -213,6 +214,7 @@
       return;
     }
     if (state === 'idle') {
+      ignoreRelease = false;
       if (cfg.inspection) {
         // First press+release starts inspection (handled on release)
         setState('holding', { armingInspection: true });
@@ -222,6 +224,7 @@
       return;
     }
     if (state === 'inspection') {
+      ignoreRelease = false;
       beginHold();
     }
   }

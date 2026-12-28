@@ -527,7 +527,8 @@
 
     var w = rect.width;
     var h = rect.height;
-    ctx3d.clearRect(0, 0, w, h);
+    ctx3d.fillStyle = '#000000';
+    ctx3d.fillRect(0, 0, w, h);
 
     var scale = Math.min(w, h) * 1.9;
     var n = currentCube.n;
@@ -544,8 +545,7 @@
       { f: 1, nrm: [-1,0, 0],  sticker: function (u0,u1,v0,v1){ return [[-1,v0,u0],[-1,v0,u1],[-1,v1,u1],[-1,v1,u0]]; } }
     ];
 
-    // Translucent borderless glass-style 3D cube: render all stickers back-to-front
-    var isDark = document.documentElement.getAttribute('data-theme') === 'void';
+    // Translucent borderless glass-style 3D cube over permanent #000000 canvas
     var camZ = 5.4;
     var quads = [];
     FACE_DEFS.forEach(function (fd) {
@@ -562,13 +562,11 @@
           });
           var avgZ = (ps[0].z + ps[1].z + ps[2].z + ps[3].z) / 4;
           var colIdx = currentCube.faces[fd.f][r][c];
-          // Tint white stickers softly on light canvas so U face remains legible without black borders
-          var fillCol = (colIdx === 0 && !isDark) ? '#dbe4f0' : COLORS[colIdx];
           quads.push({
             ps: ps,
             z: avgZ,
-            col: fillCol,
-            alpha: facingCam ? 0.8 : 0.2
+            col: COLORS[colIdx],
+            alpha: facingCam ? 0.8 : 0.22
           });
         }
       }
