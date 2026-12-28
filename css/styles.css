@@ -56,10 +56,10 @@
 
 /* ---------- Design Tokens & Theme Palettes ---------- */
 :root {
-  --font-mono: "Fraktion Mono", "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-editorial: "Editorial New", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-mono: "Fraktion Mono", "JetBrains Mono", ui-monospace, "Editorial New", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --font-timer: "JetBrains Mono", "Chivo Mono", "Fraktion Mono", ui-monospace, monospace;
-  --font-editorial: "Editorial New", "Noto Serif SC", "Songti SC", Georgia, serif;
-  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Editorial New", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
 
   /* Default: Paper & Ink (xrjprogram.github.io homepage aesthetic) */
   color-scheme: light;
@@ -565,14 +565,90 @@ body.is-zen .bg-waves-canvas {
   letter-spacing: 0.04em;
 }
 .arch-check {
-  width: 1rem;
-  height: 1rem;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 0.98rem;
+  height: 0.98rem;
+  margin: 0;
+  flex-shrink: 0;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
   cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
+.arch-check:hover {
+  border-color: var(--signal-bright);
+}
+.arch-check:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.arch-check:checked::after {
+  content: "";
+  position: absolute;
+  left: 0.3rem;
+  top: 0.1rem;
+  width: 0.28rem;
+  height: 0.54rem;
+  border: solid var(--bg);
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}
+
 .arch-range {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
   max-width: 11rem;
+  height: 1.25rem;
+  background: transparent;
   cursor: pointer;
+}
+.arch-range::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 2px;
+  background: var(--line-strong);
+  border: 0;
+  border-radius: 0;
+}
+.arch-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 16px;
+  margin-top: -7px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.arch-range:hover::-webkit-slider-thumb {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.arch-range:active::-webkit-slider-thumb {
+  background: var(--signal-bright);
+  border-color: var(--signal-bright);
+}
+.arch-range::-moz-range-track {
+  width: 100%;
+  height: 2px;
+  background: var(--line-strong);
+  border: 0;
+  border-radius: 0;
+}
+.arch-range::-moz-range-thumb {
+  width: 8px;
+  height: 16px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+}
+.arch-range:hover::-moz-range-thumb {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .arch-btn {

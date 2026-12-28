@@ -540,7 +540,7 @@
     if (eventId === 'clock') {
       var clk = simulateClock(scrambleText);
       container.innerHTML = renderClock2D(clk);
-      return { type: 'clock', data: clk };
+      return null; // Clock uses crisp 2D dual-face diagram only (no 3D)
     }
     if (eventId === 'pyram') {
       var py = simulatePyraminx(scrambleText);
@@ -724,40 +724,54 @@
 
   function buildSquare1Polys(state, camZ) {
     var polys = [];
-    var r = 1.08;
+    // Helper: project angle onto unit-square perimeter for crisp cube-shape alignment
+    var r = 1.02;
+    function polarPos(ang) {
+      return [Math.cos(ang) * r, Math.sin(ang) * r];
+    }
     function extrudeLayer(arr, yBot, yTop, isTopLayer) {
       var ang = -Math.PI / 2;
       arr.forEach(function (p) {
         var sweep = (p.s / 12) * Math.PI * 2;
-        var a1 = ang + 0.02, a2 = ang + sweep - 0.02;
+        var a1 = ang + 0.018, a2 = ang + sweep - 0.018;
         ang += sweep;
-        var x1 = Math.cos(a1) * r, z1 = Math.sin(a1) * r;
-        var x2 = Math.cos(a2) * r, z2 = Math.sin(a2) * r;
+        var p1 = polarPos(a1), p2 = polarPos(a2);
+        var x1 = p1[0], z1 = p1[1], x2 = p2[0], z2 = p2[1];
         var midA = (a1 + a2) / 2;
         var capNrm = isTopLayer ? [0, 1, 0] : [0, -1, 0];
         var sideNrm = [Math.cos(midA), 0, Math.sin(midA)];
         var capPts = isTopLayer
           ? [[0, yTop, 0], [x1, yTop, z1], [x2, yTop, z2]]
           : [[0, yBot, 0], [x2, yBot, z2], [x1, yBot, z1]];
+        var innerPts = isTopLayer
+          ? [[0, yBot, 0], [x2, yBot, z2], [x1, yBot, z1]]
+          : [[0, yTop, 0], [x1, yTop, z1], [x2, yTop, z2]];
         pushPoly(polys, capPts, p.c, capNrm, camZ, 0.96);
-        // Side outer band
+        pushPoly(polys, innerPts, '#334155', [0, isTopLayer ? -1 : 1, 0], camZ, 0.95);
         pushPoly(polys, [[x1, yTop, z1], [x2, yTop, z2], [x2, yBot, z2], [x1, yBot, z1]], p.side, sideNrm, camZ, 0.96);
       });
     }
     extrudeLayer(state.top, 0.30, 0.92, true);
     extrudeLayer(state.bot, -0.92, -0.30, false);
 
-    // Middle equator slice (clean translucent band)
-    var eqCol = state.eqFlipped ? '#dc2626' : '#f97316';
-    var eqCol2 = '#16a34a';
-    for (var s = 0; s < 12; s++) {
-      var sa1 = -Math.PI / 2 + (s / 12) * Math.PI * 2;
-      var sa2 = -Math.PI / 2 + ((s + 1) / 12) * Math.PI * 2;
-      var sx1 = Math.cos(sa1) * r * 0.92, sz1 = Math.sin(sa1) * r * 0.92;
-      var sx2 = Math.cos(sa2) * r * 0.92, sz2 = Math.sin(sa2) * r * 0.92;
-      var sn = [Math.cos((sa1+sa2)/2), 0, Math.sin((sa1+sa2)/2)];
-      pushPoly(polys, [[sx1,0.26,sz1],[sx2,0.26,sz2],[sx2,-0.26,sz2],[sx1,-0.26,sz1]], s < 6 ? eqCol : eqCol2, sn, camZ, 0.94);
+    // Real Square-1 middle equator: two rectangular half-bars split along the slice plane (x = 0)
+    var yB = -0.25, yT = 0.25, halfD = r * 0.88, outerX = r * 0.94, gap = 0.03;
+    function addBox(x0, x1, faceCols) {
+      // Front (+z), Back (-z), Left (-x), Right (+x), Top (+y), Bottom (-y)
+      pushPoly(polys, [[x0,yT,halfD],[x1,yT,halfD],[x1,yB,halfD],[x0,yB,halfD]], faceCols.f, [0,0,1], camZ, 0.98);
+      pushPoly(polys, [[x1,yT,-halfD],[x0,yT,-halfD],[x0,yB,-halfD],[x1,yB,-halfD]], faceCols.b, [0,0,-1], camZ, 0.98);
+      pushPoly(polys, [[x0,yT,-halfD],[x0,yT,halfD],[x0,yB,halfD],[x0,yB,-halfD]], faceCols.l, [-1,0,0], camZ, 0.98);
+      pushPoly(polys, [[x1,yT,halfD],[x1,yT,-halfD],[x1,yB,-halfD],[x1,yB,halfD]], faceCols.r, [1,0,0], camZ, 0.98);
+      pushPoly(polys, [[x0,yT,-halfD],[x1,yT,-halfD],[x1,yT,halfD],[x0,yT,halfD]], '#475569', [0,1,0], camZ, 0.98);
+      pushPoly(polys, [[x0,yB,halfD],[x1,yB,halfD],[x1,yB,-halfD],[x0,yB,-halfD]], '#475569', [0,-1,0], camZ, 0.98);
     }
+    // Left half-bar (fixed reference piece)
+    addBox(-outerX, -gap, { f: '#16a34a', b: '#2563eb', l: '#f97316', r: '#334155' });
+    // Right half-bar (flips front/back polarity on odd '/' slices)
+    addBox(gap, outerX, state.eqFlipped
+      ? { f: '#2563eb', b: '#16a34a', l: '#334155', r: '#dc2626' }
+      : { f: '#16a34a', b: '#2563eb', l: '#334155', r: '#dc2626' }
+    );
     return polys;
   }
 
@@ -923,12 +937,6 @@
     var camZ = 5.4;
 
     ctx3d.save();
-    if (currentScene.type === 'clock') {
-      drawClock3D(currentScene.data, w, h, scale);
-      ctx3d.restore();
-      return;
-    }
-
     var polys;
     if (currentScene.type === 'nxn') polys = buildNxNPolys(currentScene.data, camZ);
     else if (currentScene.type === 'pyram') polys = buildPyraminxPolys(currentScene.data, camZ);
@@ -975,7 +983,7 @@
       var dy = e.clientY - dragState.y;
       dragState.x = e.clientX;
       dragState.y = e.clientY;
-      yaw += dx * 0.012;
+      yaw -= dx * 0.012;
       pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.012));
       draw3D();
     });
