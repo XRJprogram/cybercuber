@@ -9,6 +9,24 @@
   var KEY_DATA = 'chrono_data_v1';
   var KEY_SETTINGS = 'chrono_settings_v1';
 
+  var DEFAULT_SHORTCUTS = {
+    start: 'Space',
+    dualLeft: 'ControlLeft',
+    dualRight: 'ControlRight',
+    nextScramble: 'Alt+KeyN',
+    prevScramble: 'Alt+KeyP',
+    lockScramble: 'Alt+KeyL',
+    plus2: 'Alt+Digit2',
+    dnf: 'Alt+KeyD',
+    deleteLast: 'Alt+Delete',
+    undo: 'Ctrl+KeyZ',
+    inspection: 'KeyI',
+    metronome: 'KeyM',
+    theme: 'KeyT',
+    zen: 'KeyF',
+    help: 'Shift+Slash'
+  };
+
   var DEFAULT_SETTINGS = {
     inputMode: 'timer',     // 'timer' | 'dual' | 'typing'
     precision: 2,           // 0 | 1 | 2 | 3
@@ -30,7 +48,8 @@
     hideLeft: false,
     hideRight: false,
     metroBpm: 120,
-    metroAccent: 4
+    metroAccent: 4,
+    shortcuts: Object.assign({}, DEFAULT_SHORTCUTS)
   };
 
   function uid(prefix) {
@@ -69,19 +88,45 @@
     };
   }
 
-  function loadSettings() {
-    var merged = Object.assign({}, DEFAULT_SETTINGS);
+  function readDesktopJson(slot) {
     try {
-      var raw = localStorage.getItem(KEY_SETTINGS);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
-            if (parsed[k] !== undefined) merged[k] = parsed[k];
-          });
-          // Normalize legacy theme key
-          if (merged.theme === 'parchment') merged.theme = 'paper';
-        }
+      if (global.cybercuberDesktop && typeof global.cybercuberDesktop.readJson === 'function') {
+        var val = global.cybercuberDesktop.readJson(slot);
+        if (val && typeof val === 'object') return val;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeDesktopJson(slot, obj) {
+    try {
+      if (global.cybercuberDesktop && typeof global.cybercuberDesktop.writeJson === 'function') {
+        global.cybercuberDesktop.writeJson(slot, obj);
+      }
+    } catch (_) {}
+  }
+
+  function loadSettings() {
+    var merged = Object.assign({}, DEFAULT_SETTINGS, {
+      shortcuts: Object.assign({}, DEFAULT_SHORTCUTS)
+    });
+    try {
+      var parsed = readDesktopJson('settings');
+      if (!parsed) {
+        var raw = localStorage.getItem(KEY_SETTINGS);
+        if (raw) parsed = JSON.parse(raw);
+      }
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
+          if (k === 'shortcuts') {
+            if (parsed.shortcuts && typeof parsed.shortcuts === 'object') {
+              merged.shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, parsed.shortcuts);
+            }
+          } else if (parsed[k] !== undefined) {
+            merged[k] = parsed[k];
+          }
+        });
+        if (merged.theme === 'parchment') merged.theme = 'paper';
       }
     } catch (_) {}
     return merged;
@@ -91,28 +136,31 @@
     try {
       localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
     } catch (_) {}
+    writeDesktopJson('settings', settings);
   }
 
   function loadData() {
     try {
-      var raw = localStorage.getItem(KEY_DATA);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
-          return parsed;
-        }
+      var parsed = readDesktopJson('data');
+      if (!parsed) {
+        var raw = localStorage.getItem(KEY_DATA);
+        if (raw) parsed = JSON.parse(raw);
+      }
+      if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+        return parsed;
       }
     } catch (_) {}
     return createDefaultData();
   }
 
   function saveData(data) {
+    var ok = false;
     try {
       localStorage.setItem(KEY_DATA, JSON.stringify(data));
-      return true;
-    } catch (_) {
-      return false;
-    }
+      ok = true;
+    } catch (_) {}
+    writeDesktopJson('data', data);
+    return ok;
   }
 
   // Event ID mapping between CHRONO and csTimer
@@ -328,6 +376,7 @@
 
   Chrono.storage = {
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    DEFAULT_SHORTCUTS: DEFAULT_SHORTCUTS,
     uid: uid,
     loadSettings: loadSettings,
     saveSettings: saveSettings,

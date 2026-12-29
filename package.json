@@ -1,0 +1,69 @@
+{
+  "name": "cybercuber",
+  "version": "1.0.0",
+  "description": "cybercuber — Minimalist Speedcubing Workstation (Enhanced csTimer)",
+  "author": "XRJprogram",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "homepage": "https://github.com/XRJprogram/cybercuber",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist:dir": "electron-builder --dir"
+  },
+  "build": {
+    "appId": "com.xrjprogram.cybercuber",
+    "productName": "cybercuber",
+    "copyright": "Copyright (c) 2026 XRJprogram",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "fonts/**/*",
+      "electron/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "cybercuber-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "cybercuber",
+      "artifactName": "cybercuber-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "cybercuber-Portable-${version}-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "XRJprogram",
+        "repo": "cybercuber"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "44.4.5",
+    "electron-builder": "^26.0.12"
+  }
+}

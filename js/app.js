@@ -24,6 +24,138 @@
   var lastDisplayedSolveId = null;
   var lastReportText = '';
   var toastTimer = null;
+  var capturingShortcutId = null;
+
+  var SHORTCUT_ROWS = [
+    { id: 'start', i18n: 'hk_space', singleKey: true },
+    { pair: ['dualLeft', 'dualRight'], i18n: 'hk_dual', singleKey: true },
+    { fixed: 'Esc', i18n: 'hk_esc' },
+    { id: 'nextScramble', i18n: 'hk_next' },
+    { id: 'prevScramble', i18n: 'hk_prev' },
+    { id: 'lockScramble', i18n: 'hk_lock' },
+    { id: 'plus2', i18n: 'hk_plus2' },
+    { id: 'dnf', i18n: 'hk_dnf' },
+    { id: 'deleteLast', i18n: 'hk_del' },
+    { id: 'undo', i18n: 'hk_undo' },
+    { id: 'inspection', i18n: 'hk_insp' },
+    { id: 'metronome', i18n: 'hk_metro' },
+    { id: 'theme', i18n: 'hk_theme' },
+    { id: 'zen', i18n: 'hk_zen' },
+    { id: 'help', i18n: 'hk_help' }
+  ];
+
+  function activeShortcuts() {
+    if (!settings.shortcuts || typeof settings.shortcuts !== 'object') {
+      settings.shortcuts = Object.assign({}, Chrono.storage.DEFAULT_SHORTCUTS);
+    }
+    return settings.shortcuts;
+  }
+
+  function formatKeyCode(code) {
+    if (!code) return '';
+    if (code === 'ControlLeft') return 'L-Ctrl';
+    if (code === 'ControlRight') return 'R-Ctrl';
+    if (code === 'ShiftLeft') return 'L-Shift';
+    if (code === 'ShiftRight') return 'R-Shift';
+    if (code === 'AltLeft') return 'L-Alt';
+    if (code === 'AltRight') return 'R-Alt';
+    if (code === 'Space') return 'Space';
+    if (code === 'Delete') return 'Del';
+    if (code === 'Slash') return '/';
+    if (code === 'Minus') return '-';
+    if (code === 'Equal') return '=';
+    if (code === 'BracketLeft') return '[';
+    if (code === 'BracketRight') return ']';
+    if (code === 'Backslash') return '\\';
+    if (code === 'Semicolon') return ';';
+    if (code === 'Quote') return "'";
+    if (code === 'Comma') return ',';
+    if (code === 'Period') return '.';
+    if (code === 'Backquote') return '`';
+    if (code.indexOf('Key') === 0) return code.slice(3);
+    if (code.indexOf('Digit') === 0) return code.slice(5);
+    return code;
+  }
+
+  function formatCombo(combo) {
+    if (!combo) return '—';
+    if (combo === 'Shift+Slash') return '?';
+    return combo.split('+').map(formatKeyCode).join(' + ');
+  }
+
+  function eventToCombo(e, singleKeyOnly) {
+    var code = e.code;
+    if (!code || code === 'Unidentified') return null;
+    if (singleKeyOnly) {
+      if (code === 'Escape' || code === 'MetaLeft' || code === 'MetaRight') return null;
+      return code;
+    }
+    var isMod = code === 'ControlLeft' || code === 'ControlRight' ||
+      code === 'ShiftLeft' || code === 'ShiftRight' ||
+      code === 'AltLeft' || code === 'AltRight' ||
+      code === 'MetaLeft' || code === 'MetaRight';
+    if (isMod) return null;
+    var parts = [];
+    if (e.ctrlKey) parts.push('Ctrl');
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+    parts.push(code);
+    return parts.join('+');
+  }
+
+  function matchesCombo(e, combo) {
+    if (!combo) return false;
+    var parts = combo.split('+');
+    var targetCode = parts[parts.length - 1];
+    var needCtrl = parts.indexOf('Ctrl') !== -1;
+    var needAlt = parts.indexOf('Alt') !== -1;
+    var needShift = parts.indexOf('Shift') !== -1;
+    if (targetCode === 'Space' && !needCtrl && !needAlt && !needShift) {
+      return (e.code === 'Space' || e.key === ' ') && !e.ctrlKey && !e.altKey && !e.metaKey;
+    }
+    return e.code === targetCode &&
+      !!e.ctrlKey === needCtrl &&
+      !!e.altKey === needAlt &&
+      !!e.shiftKey === needShift &&
+      !e.metaKey;
+  }
+
+  function isShortcutConflict(id, combo) {
+    if (!combo || combo === 'Escape') return true;
+    var map = activeShortcuts();
+    return Object.keys(map).some(function (k) {
+      return k !== id && map[k] === combo;
+    });
+  }
+
+  function renderShortcutsTable() {
+    var tbody = $('shortcutsTableBody');
+    if (!tbody) return;
+    var map = activeShortcuts();
+    var makeBtn = function (id) {
+      var listening = capturingShortcutId === id;
+      return '<button type="button" class="keycap-btn' + (listening ? ' is-listening' : '') + '" data-shortcut-id="' + id + '">' +
+        (listening ? '...' : escapeHtml(formatCombo(map[id]))) +
+      '</button>';
+    };
+    tbody.innerHTML = SHORTCUT_ROWS.map(function (row) {
+      var keyHtml;
+      if (row.fixed) {
+        keyHtml = '<kbd>' + escapeHtml(row.fixed) + '</kbd>';
+      } else if (row.pair) {
+        keyHtml = '<span class="keycap-pair">' + makeBtn(row.pair[0]) + '<span>+</span>' + makeBtn(row.pair[1]) + '</span>';
+      } else {
+        keyHtml = makeBtn(row.id);
+      }
+      return '<tr><td>' + keyHtml + '</td><td>' + escapeHtml(t(row.i18n)) + '</td></tr>';
+    }).join('');
+  }
+
+  function openHelpModal() {
+    capturingShortcutId = null;
+    renderShortcutsTable();
+    $('dlgHelp').showModal();
+  }
 
   function activeSession() {
     var found = data.sessions.find(function (s) { return s.id === data.activeSessionId; });
@@ -924,8 +1056,24 @@
     // Top bar actions
     $('btnOpenSessions').addEventListener('click', openSessionManager);
     $('btnOpenSettings').addEventListener('click', openSettingsModal);
-    $('btnOpenHelp').addEventListener('click', function () { $('dlgHelp').showModal(); });
-    $('btnBrandAbout').addEventListener('click', function () { $('dlgHelp').showModal(); });
+    $('btnOpenHelp').addEventListener('click', openHelpModal);
+    $('btnBrandAbout').addEventListener('click', openHelpModal);
+    $('shortcutsTableBody').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-shortcut-id]');
+      if (!btn) return;
+      var id = btn.getAttribute('data-shortcut-id');
+      capturingShortcutId = (capturingShortcutId === id) ? null : id;
+      renderShortcutsTable();
+    });
+    $('btnResetShortcuts').addEventListener('click', function () {
+      capturingShortcutId = null;
+      settings.shortcuts = Object.assign({}, Chrono.storage.DEFAULT_SHORTCUTS);
+      persistSettings();
+      renderShortcutsTable();
+    });
+    $('dlgHelp').addEventListener('close', function () {
+      capturingShortcutId = null;
+    });
     $('btnToggleZen').addEventListener('click', function () {
       document.body.classList.toggle('is-zen');
     });
@@ -1081,18 +1229,53 @@
         }
       }
 
-      if (dlgOpen) return;
-
-      // Dual-pad trigger (ControlLeft + ControlRight)
-      if (settings.inputMode === 'dual' && !inField && (e.code === 'ControlLeft' || e.code === 'ControlRight')) {
-        if (e.repeat) return;
-        e.preventDefault();
-        Chrono.timer.onDualKeyDown(e.code === 'ControlLeft' ? 'L' : 'R');
+      if (dlgOpen) {
+        if (capturingShortcutId && $('dlgHelp').open) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            capturingShortcutId = null;
+            renderShortcutsTable();
+            return;
+          }
+          var singleOnly = capturingShortcutId === 'start' || capturingShortcutId === 'dualLeft' || capturingShortcutId === 'dualRight';
+          var nextCombo = eventToCombo(e, singleOnly);
+          if (!nextCombo) {
+            e.preventDefault();
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          if (isShortcutConflict(capturingShortcutId, nextCombo)) {
+            var badBtn = $('shortcutsTableBody').querySelector('[data-shortcut-id="' + capturingShortcutId + '"]');
+            if (badBtn) {
+              badBtn.classList.remove('is-conflict');
+              badBtn.offsetWidth;
+              badBtn.classList.add('is-conflict');
+              setTimeout(function () { if (badBtn) badBtn.classList.remove('is-conflict'); }, 320);
+            }
+            return;
+          }
+          activeShortcuts()[capturingShortcutId] = nextCombo;
+          capturingShortcutId = null;
+          persistSettings();
+          renderShortcutsTable();
+        }
         return;
       }
 
-      // Spacebar timer trigger (works even if a toolbar button had focus; only skips text inputs/selects)
-      if ((e.code === 'Space' || e.key === ' ') && settings.inputMode === 'timer' && !inField) {
+      var sc = activeShortcuts();
+
+      // Dual-pad trigger (customizable L/R keys)
+      if (settings.inputMode === 'dual' && !inField && (e.code === sc.dualLeft || e.code === sc.dualRight)) {
+        if (e.repeat) return;
+        e.preventDefault();
+        Chrono.timer.onDualKeyDown(e.code === sc.dualLeft ? 'L' : 'R');
+        return;
+      }
+
+      // Timer trigger key (default Space; works even if a toolbar button had focus)
+      if (settings.inputMode === 'timer' && !inField && matchesCombo(e, sc.start)) {
         e.preventDefault();
         if (!e.repeat) Chrono.timer.pressDown();
         return;
@@ -1107,45 +1290,33 @@
 
       if (inField) return;
 
-      if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+      if (matchesCombo(e, sc.undo)) { e.preventDefault(); performUndo(); return; }
+      if (matchesCombo(e, sc.nextScramble)) { e.preventDefault(); scrambleLocked = false; generateNextScramble(true); return; }
+      if (matchesCombo(e, sc.prevScramble)) { e.preventDefault(); if (scrambleIdx > 0) { scrambleIdx--; renderScramble(); } return; }
+      if (matchesCombo(e, sc.lockScramble)) { e.preventDefault(); scrambleLocked = !scrambleLocked; renderScramble(); return; }
+      if (matchesCombo(e, sc.plus2)) { e.preventDefault(); setLastPenalty(2000); return; }
+      if (matchesCombo(e, sc.dnf)) { e.preventDefault(); setLastPenalty(-1); return; }
+      if (matchesCombo(e, sc.deleteLast)) { e.preventDefault(); $('btnLastDelete').click(); return; }
+      if (matchesCombo(e, sc.zen)) { e.preventDefault(); document.body.classList.toggle('is-zen'); return; }
+      if (matchesCombo(e, sc.theme)) {
         e.preventDefault();
-        performUndo();
+        settings.theme = resolveTheme(settings.theme) === 'void' ? 'paper' : 'void';
+        persistSettings();
+        applyTheme();
         return;
       }
-      if (e.altKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault(); scrambleLocked = false; generateNextScramble(true); return;
-      }
-      if (e.altKey && e.key.toLowerCase() === 'p') {
-        e.preventDefault(); if (scrambleIdx > 0) { scrambleIdx--; renderScramble(); } return;
-      }
-      if (e.altKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault(); scrambleLocked = !scrambleLocked; renderScramble(); return;
-      }
-      if (e.altKey && e.key === '2') { e.preventDefault(); setLastPenalty(2000); return; }
-      if (e.altKey && e.key.toLowerCase() === 'd') { e.preventDefault(); setLastPenalty(-1); return; }
-      if (e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
-        e.preventDefault(); $('btnLastDelete').click(); return;
-      }
-      if (!e.ctrlKey && !e.altKey && !e.metaKey) {
-        var k = e.key.toLowerCase();
-        if (k === 'f') { document.body.classList.toggle('is-zen'); }
-        else if (k === 't') {
-          settings.theme = resolveTheme(settings.theme) === 'void' ? 'paper' : 'void';
-          persistSettings();
-          applyTheme();
-        }
-        else if (k === 'i') { $('btnToggleInspection').click(); }
-        else if (k === 'm') { toggleMetronome(); }
-        else if (e.key === '?') { $('dlgHelp').showModal(); }
-      }
+      if (matchesCombo(e, sc.inspection)) { e.preventDefault(); $('btnToggleInspection').click(); return; }
+      if (matchesCombo(e, sc.metronome)) { e.preventDefault(); toggleMetronome(); return; }
+      if (matchesCombo(e, sc.help)) { e.preventDefault(); openHelpModal(); return; }
     });
 
     global.addEventListener('keyup', function (e) {
-      if (settings.inputMode === 'dual' && (e.code === 'ControlLeft' || e.code === 'ControlRight')) {
-        Chrono.timer.onDualKeyUp(e.code === 'ControlLeft' ? 'L' : 'R');
+      var sc = activeShortcuts();
+      if (settings.inputMode === 'dual' && (e.code === sc.dualLeft || e.code === sc.dualRight)) {
+        Chrono.timer.onDualKeyUp(e.code === sc.dualLeft ? 'L' : 'R');
         return;
       }
-      if ((e.code === 'Space' || e.key === ' ') && settings.inputMode === 'timer') {
+      if (settings.inputMode === 'timer' && e.code === sc.start) {
         Chrono.timer.pressUp();
       }
     });

@@ -772,27 +772,12 @@
       </div>
       <div class="dlg-body">
         <table class="shortcuts-table">
-          <tbody>
-            <tr><td><kbd>Space</kbd> / Touch</td><td data-i18n="hk_space">准备 / 开始 / 停止 / 记录分段</td></tr>
-            <tr><td><kbd>L-Ctrl</kbd> + <kbd>R-Ctrl</kbd></td><td data-i18n="hk_dual">双手垫模式触发</td></tr>
-            <tr><td><kbd>Esc</kbd></td><td data-i18n="hk_esc">取消当前计时或关闭弹窗</td></tr>
-            <tr><td><kbd>Alt</kbd> + <kbd>N</kbd></td><td data-i18n="hk_next">生成新打乱</td></tr>
-            <tr><td><kbd>Alt</kbd> + <kbd>P</kbd></td><td data-i18n="hk_prev">返回上一条打乱</td></tr>
-            <tr><td><kbd>Alt</kbd> + <kbd>L</kbd></td><td data-i18n="hk_lock">锁定 / 解锁打乱</td></tr>
-            <tr><td><kbd>Alt</kbd> + <kbd>2</kbd></td><td data-i18n="hk_plus2">最近一次切换 +2</td></tr>
-            <tr><td><kbd>Alt</kbd> + <kbd>D</kbd></td><td data-i18n="hk_dnf">最近一次切换 DNF</td></tr>
-            <tr><td><kbd>Alt</kbd> + <kbd>Del</kbd></td><td data-i18n="hk_del">删除最近一次成绩</td></tr>
-            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td data-i18n="hk_undo">撤销上一次操作</td></tr>
-            <tr><td><kbd>I</kbd></td><td data-i18n="hk_insp">开关 WCA 15秒观察</td></tr>
-            <tr><td><kbd>M</kbd></td><td data-i18n="hk_metro">启停 TPS 节拍器</td></tr>
-            <tr><td><kbd>T</kbd></td><td data-i18n="hk_theme">切换视觉主题</td></tr>
-            <tr><td><kbd>F</kbd></td><td data-i18n="hk_zen">进入 / 退出专注模式</td></tr>
-            <tr><td><kbd>?</kbd></td><td data-i18n="hk_help">打开快捷键说明</td></tr>
-          </tbody>
+          <tbody id="shortcutsTableBody"></tbody>
         </table>
       </div>
       <div class="dlg-foot">
         <span class="dlg-foot-note">designed by XRJprogram</span>
+        <button type="button" class="arch-btn" id="btnResetShortcuts" data-i18n="btn_reset">重置</button>
         <button type="button" class="arch-btn arch-btn--primary" data-close-dialog data-i18n="btn_done">完成</button>
       </div>
     </div>
