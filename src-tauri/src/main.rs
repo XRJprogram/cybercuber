@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 fn get_user_dir(app: &AppHandle) -> Result<PathBuf, String> {
     #[cfg(target_os = "windows")]
@@ -221,6 +221,33 @@ fn get_data_dir(app: AppHandle) -> Result<String, String> {
     Ok(dir.to_string_lossy().to_string())
 }
 
+#[tauri::command]
+fn win_minimize(window: WebviewWindow) -> Result<(), String> {
+    window.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn win_toggle_maximize(window: WebviewWindow) -> Result<bool, String> {
+    let max = window.is_maximized().map_err(|e| e.to_string())?;
+    if max {
+        window.unmaximize().map_err(|e| e.to_string())?;
+        Ok(false)
+    } else {
+        window.maximize().map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+}
+
+#[tauri::command]
+fn win_close(window: WebviewWindow) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn win_start_drag(window: WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -228,7 +255,11 @@ fn main() {
             write_settings,
             read_data,
             write_data,
-            get_data_dir
+            get_data_dir,
+            win_minimize,
+            win_toggle_maximize,
+            win_close,
+            win_start_drag
         ])
         .run(tauri::generate_context!())
         .expect("error while running cybercuber");

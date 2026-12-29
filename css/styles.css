@@ -358,6 +358,21 @@ body.is-zen .bg-waves-canvas {
 .icon-btn svg {
   display: block;
 }
+.win-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.win-btn--close:hover {
+  background: var(--danger);
+  color: #ffffff;
+}
+body.is-desktop .top-bar {
+  padding-right: 1.4rem;
+}
+body.is-desktop .top-bar .a-triangle--right {
+  display: none;
+}
 .brand-star {
   color: var(--ink);
   transition: transform 0.45s var(--ease), color 0.18s ease;

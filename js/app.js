@@ -1705,6 +1705,32 @@
     switchTool(settings.activeTool || 'preview');
     bindEvents();
 
+    // Tauri desktop frameless window controls & header dragging
+    if (global.__TAURI__ && global.__TAURI__.core && typeof global.__TAURI__.core.invoke === 'function') {
+      var invoke = global.__TAURI__.core.invoke;
+      document.body.classList.add('is-desktop');
+      var winControls = $('winControls');
+      var winSep = $('winSep');
+      if (winControls) winControls.hidden = false;
+      if (winSep) winSep.hidden = false;
+      $('btnWinMin').addEventListener('click', function () { invoke('win_minimize'); });
+      $('btnWinMax').addEventListener('click', function () { invoke('win_toggle_maximize'); });
+      $('btnWinClose').addEventListener('click', function () { invoke('win_close'); });
+
+      var topBar = document.querySelector('header.top-bar');
+      if (topBar) {
+        topBar.addEventListener('mousedown', function (e) {
+          if (e.button !== 0) return;
+          if (e.target && e.target.closest('button, select, input, a, label, .win-controls')) return;
+          if (e.detail === 2) {
+            invoke('win_toggle_maximize');
+          } else {
+            invoke('win_start_drag');
+          }
+        });
+      }
+    }
+
     // Sync source-of-truth per-session JSON files when running inside Tauri desktop app
     if (Chrono.storage.bootstrapDesktop) {
       Chrono.storage.bootstrapDesktop().then(function (disk) {
