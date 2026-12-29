@@ -6,8 +6,8 @@
 
 前往 [Releases](https://github.com/XRJprogram/cybercuber/releases/latest) 下载 Windows 安装版或便携版：
 
-- `cybercuber-Setup-1.0.1-x64.exe`（Windows 安装包，支持自定义安装路径与桌面快捷方式）
-- `cybercuber-Portable-1.0.1-x64.exe`（免安装便携版）
+- `cybercuber-Setup-1.0.2-x64.exe`（Windows 安装包，支持自定义安装路径与桌面快捷方式）
+- `cybercuber-Portable-1.0.2-x64.exe`（免安装便携版）
 
 桌面端数据按会话拆分保存在本机 `%APPDATA%\cybercuber\`：
 
