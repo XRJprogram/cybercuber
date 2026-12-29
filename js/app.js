@@ -1704,6 +1704,25 @@
     renderAll();
     switchTool(settings.activeTool || 'preview');
     bindEvents();
+
+    // Sync source-of-truth per-session JSON files when running inside Tauri desktop app
+    if (Chrono.storage.bootstrapDesktop) {
+      Chrono.storage.bootstrapDesktop().then(function (disk) {
+        if (!disk) return;
+        var changed = false;
+        if (disk.settings) { settings = disk.settings; changed = true; }
+        if (disk.data) { data = disk.data; changed = true; }
+        if (!changed) return;
+        Chrono.i18n.applyDom(settings.lang);
+        applyTheme();
+        applyScalesAndPanels();
+        generateNextScramble(true);
+        var lastDisk = activeSession().solves.slice(-1)[0] || null;
+        showLastSolveOnStage(lastDisk, false, null);
+        renderAll();
+        switchTool(settings.activeTool || 'preview');
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

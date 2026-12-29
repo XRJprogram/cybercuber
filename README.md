@@ -2,18 +2,19 @@
 
 极简建筑感魔方竞速计时工作站，设计语言参考 `xrjprogram.github.io` 主页面，全面增强 csTimer 核心与进阶功能。
 
-## 下载 PC 客户端
+## 下载 PC 客户端（Tauri v2，约 3–5 MB）
 
-前往 [Releases](https://github.com/XRJprogram/cybercuber/releases/latest) 下载 Windows 安装版或便携版：
+前往 [Releases](https://github.com/XRJprogram/cybercuber/releases/latest) 下载：
 
-- `cybercuber-Setup-1.0.3-x64.exe`（Windows 安装包，支持自定义安装路径与桌面快捷方式）
-- `cybercuber-Portable-1.0.3-x64.exe`（免安装便携版）
+- `cybercuber_2.0.0_x64-setup.exe`（Windows NSIS 安装版，免管理员权限）
+- `cybercuber_2.0.0_x64_en-US.msi`（Windows MSI 安装包）
+- `cybercuber-Portable-2.0.0-x64.exe`（免安装便携单文件）
 
-桌面端数据按会话拆分保存在本机 `%APPDATA%\cybercuber\`：
+桌面端基于 **Tauri v2** + 系统自带 WebView2（相比 Electron 体积缩小 95%+），数据按会话拆分保存在本机 `%APPDATA%\cybercuber\`：
 
 - `settings.json`：全局设置与自定义快捷键
 - `index.json`：会话目录与当前激活会话
-- `sessions/<id>.json`：每个会话独立一个 JSON 文件，离线可用（自动迁移旧版 `data.json`）。
+- `sessions/<id>.json`：每个会话独立一个 JSON 文件，离线可用（自动无损迁移旧版 `data.json`）。
 
 ## 直接使用（网页 / 本地）
 
@@ -30,11 +31,11 @@
 - **自定义快捷键**：点击说明弹窗（`?`）中的按键徽章并按下新键即可重绑定，自动阻止冲突。
 - **外观与双语**：LIGHT（纸墨白）/ DARK（深空反色）/ AUTO 主题切换与中/英文切换（位于设置弹窗内）。
 
-## 本地打包 PC 客户端
+## 本地构建 Tauri 桌面端
 
 ```bash
 npm install
-npm run dist:win
+npm run build
 ```
 
-输出文件位于 `dist/` 目录。推送形如 `v1.0.0` 的标签至 GitHub 会自动触发 `.github/workflows/release.yml` 构建并发布到 Releases。
+推送形如 `v2.0.0` 的标签至 GitHub 会自动触发 `.github/workflows/release.yml` 构建并发布到 Releases。

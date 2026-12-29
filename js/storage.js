@@ -88,48 +88,52 @@
     };
   }
 
-  function readDesktopJson(slot) {
+  function tauriInvoke(cmd, args) {
     try {
-      if (global.cybercuberDesktop && typeof global.cybercuberDesktop.readJson === 'function') {
-        var val = global.cybercuberDesktop.readJson(slot);
-        if (val && typeof val === 'object') return val;
+      var api = global.__TAURI__;
+      if (api && api.core && typeof api.core.invoke === 'function') {
+        return api.core.invoke(cmd, args);
       }
     } catch (_) {}
     return null;
   }
 
-  function writeDesktopJson(slot, obj) {
-    try {
-      if (global.cybercuberDesktop && typeof global.cybercuberDesktop.writeJson === 'function') {
-        global.cybercuberDesktop.writeJson(slot, obj);
-      }
-    } catch (_) {}
+  function hasTauri() {
+    return !!(global.__TAURI__ && global.__TAURI__.core && typeof global.__TAURI__.core.invoke === 'function');
   }
 
-  function loadSettings() {
+  function writeDesktopJson(slot, obj) {
+    var cmd = slot === 'settings' ? 'write_settings' : 'write_data';
+    var p = tauriInvoke(cmd, { data: obj });
+    if (p && typeof p.catch === 'function') p.catch(function () {});
+  }
+
+  function normalizeSettings(parsed) {
     var merged = Object.assign({}, DEFAULT_SETTINGS, {
       shortcuts: Object.assign({}, DEFAULT_SHORTCUTS)
     });
-    try {
-      var parsed = readDesktopJson('settings');
-      if (!parsed) {
-        var raw = localStorage.getItem(KEY_SETTINGS);
-        if (raw) parsed = JSON.parse(raw);
-      }
-      if (parsed && typeof parsed === 'object') {
-        Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
-          if (k === 'shortcuts') {
-            if (parsed.shortcuts && typeof parsed.shortcuts === 'object') {
-              merged.shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, parsed.shortcuts);
-            }
-          } else if (parsed[k] !== undefined) {
-            merged[k] = parsed[k];
+    if (parsed && typeof parsed === 'object') {
+      Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
+        if (k === 'shortcuts') {
+          if (parsed.shortcuts && typeof parsed.shortcuts === 'object') {
+            merged.shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, parsed.shortcuts);
           }
-        });
-        if (merged.theme === 'parchment') merged.theme = 'paper';
-      }
-    } catch (_) {}
+        } else if (parsed[k] !== undefined) {
+          merged[k] = parsed[k];
+        }
+      });
+      if (merged.theme === 'parchment') merged.theme = 'paper';
+    }
     return merged;
+  }
+
+  function loadSettings() {
+    var parsed = null;
+    try {
+      var raw = localStorage.getItem(KEY_SETTINGS);
+      if (raw) parsed = JSON.parse(raw);
+    } catch (_) {}
+    return normalizeSettings(parsed);
   }
 
   function saveSettings(settings) {
@@ -141,13 +145,12 @@
 
   function loadData() {
     try {
-      var parsed = readDesktopJson('data');
-      if (!parsed) {
-        var raw = localStorage.getItem(KEY_DATA);
-        if (raw) parsed = JSON.parse(raw);
-      }
-      if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
-        return parsed;
+      var raw = localStorage.getItem(KEY_DATA);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+          return parsed;
+        }
       }
     } catch (_) {}
     return createDefaultData();
@@ -161,6 +164,30 @@
     } catch (_) {}
     writeDesktopJson('data', data);
     return ok;
+  }
+
+  // Hydrate settings & per-session data directly from %APPDATA%\cybercuber when running in Tauri
+  function bootstrapDesktop() {
+    if (!hasTauri()) return Promise.resolve(null);
+    return Promise.all([
+      tauriInvoke('read_settings'),
+      tauriInvoke('read_data')
+    ]).then(function (res) {
+      var diskSettings = res[0];
+      var diskData = res[1];
+      var result = {};
+      if (diskSettings && typeof diskSettings === 'object') {
+        result.settings = normalizeSettings(diskSettings);
+        try { localStorage.setItem(KEY_SETTINGS, JSON.stringify(result.settings)); } catch (_) {}
+      }
+      if (diskData && Array.isArray(diskData.sessions) && diskData.sessions.length > 0) {
+        result.data = diskData;
+        try { localStorage.setItem(KEY_DATA, JSON.stringify(diskData)); } catch (_) {}
+      }
+      return result;
+    }).catch(function () {
+      return null;
+    });
   }
 
   // Event ID mapping between CHRONO and csTimer
@@ -382,6 +409,7 @@
     saveSettings: saveSettings,
     loadData: loadData,
     saveData: saveData,
+    bootstrapDesktop: bootstrapDesktop,
     exportCsTimerJson: exportCsTimerJson,
     exportNativeJson: exportNativeJson,
     exportSessionCsv: exportSessionCsv,
