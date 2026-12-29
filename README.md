@@ -6,10 +6,14 @@
 
 前往 [Releases](https://github.com/XRJprogram/cybercuber/releases/latest) 下载 Windows 安装版或便携版：
 
-- `cybercuber-Setup-1.0.0-x64.exe`（Windows 安装包，支持自定义安装路径与桌面快捷方式）
-- `cybercuber-Portable-1.0.0-x64.exe`（免安装便携版）
+- `cybercuber-Setup-1.0.1-x64.exe`（Windows 安装包，支持自定义安装路径与桌面快捷方式）
+- `cybercuber-Portable-1.0.1-x64.exe`（免安装便携版）
 
-桌面端全部成绩与设置均自动保存在本机 `%APPDATA%\cybercuber\`（`data.json` 与 `settings.json`），离线可用。
+桌面端数据按会话拆分保存在本机 `%APPDATA%\cybercuber\`：
+
+- `settings.json`：全局设置与自定义快捷键
+- `index.json`：会话目录与当前激活会话
+- `sessions/<id>.json`：每个会话独立一个 JSON 文件，离线可用（自动迁移旧版 `data.json`）。
 
 ## 直接使用（网页 / 本地）
 
