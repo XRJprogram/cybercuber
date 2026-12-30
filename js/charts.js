@@ -242,11 +242,11 @@
     today.setHours(0, 0, 0, 0);
     var weeks = 16;
     var start = new Date(today);
-    start.setDate(start.getDate() - (weeks * 7 - 1) - today.getDay());
+    start.setDate(start.getDate() - (weeks - 1) * 7 - today.getDay());
 
-    // Find max value across visible days for smooth relative intensity scaling
+    // Include every day up through and including TODAY (never cut off the current week)
     var maxVal = 0;
-    var totalDays = weeks * 7;
+    var totalDays = (weeks - 1) * 7 + today.getDay() + 1;
     var cur = new Date(start);
     var dayList = [];
     for (var i = 0; i < totalDays; i++) {

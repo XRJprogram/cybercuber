@@ -6,9 +6,9 @@
 
 前往 [Releases](https://github.com/XRJprogram/cybercuber/releases/latest) 下载：
 
-- `cybercuber_2.0.2_x64-setup.exe`（Windows NSIS 安装版，免管理员权限）
-- `cybercuber_2.0.2_x64_en-US.msi`（Windows MSI 安装包）
-- `cybercuber-Portable-2.0.2-x64.exe`（免安装便携单文件）
+- `cybercuber_2.0.3_x64-setup.exe`（Windows NSIS 安装版，免管理员权限）
+- `cybercuber_2.0.3_x64_en-US.msi`（Windows MSI 安装包）
+- `cybercuber-Portable-2.0.3-x64.exe`（免安装便携单文件）
 
 桌面端基于 **Tauri v2** + 系统自带 WebView2（相比 Electron 体积缩小 95%+），数据按会话拆分保存在本机 `%APPDATA%\cybercuber\`：
 

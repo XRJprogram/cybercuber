@@ -1,6 +1,6 @@
 [package]
 name = "cybercuber"
-version = "2.0.2"
+version = "2.0.3"
 description = "cybercuber - Minimalist Speedcubing Workstation"
 authors = ["XRJprogram"]
 edition = "2021"
