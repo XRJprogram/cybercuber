@@ -49,6 +49,7 @@
     hideRight: false,
     metroBpm: 120,
     metroAccent: 4,
+    heatmapMetric: 'count', // 'count' | 'duration'
     shortcuts: Object.assign({}, DEFAULT_SHORTCUTS)
   };
 

@@ -225,25 +225,54 @@
     legendEl.innerHTML = '<span class="legend-item">' + stats.count + ' MULTI-PHASE SOLVES · TOTAL ' + Chrono.stats.formatMs(stats.totalAvg, precision) + '</span>';
   }
 
-  function renderHeatmap(container, counts) {
+  function formatDurationShort(ms) {
+    var totalSec = Math.round((ms || 0) / 1000);
+    if (totalSec < 60) return totalSec + 's';
+    var mins = Math.floor(totalSec / 60);
+    var secs = totalSec % 60;
+    if (mins < 60) return mins + 'm ' + secs + 's';
+    var hrs = Math.floor(mins / 60);
+    return hrs + 'h ' + (mins % 60) + 'm';
+  }
+
+  function renderHeatmap(container, counts, durations, metric) {
+    var useDuration = metric === 'duration';
+    var map = useDuration ? (durations || {}) : (counts || {});
     var today = new Date();
     today.setHours(0, 0, 0, 0);
     var weeks = 16;
     var start = new Date(today);
     start.setDate(start.getDate() - (weeks * 7 - 1) - today.getDay());
 
-    var cells = ['<div class="heatmap-grid">'];
+    // Find max value across visible days for smooth relative intensity scaling
+    var maxVal = 0;
     var totalDays = weeks * 7;
     var cur = new Date(start);
+    var dayList = [];
     for (var i = 0; i < totalDays; i++) {
       var key = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
-      var c = counts[key] || 0;
-      var lv = c === 0 ? 0 : (c < 5 ? 1 : (c < 15 ? 2 : (c < 30 ? 3 : 4)));
-      cells.push('<span class="hm-cell" data-lv="' + lv + '" title="' + key + ': ' + c + '"></span>');
+      var val = map[key] || 0;
+      if (val > maxVal) maxVal = val;
+      dayList.push({ key: key, count: (counts && counts[key]) || 0, dur: (durations && durations[key]) || 0, val: val });
       cur.setDate(cur.getDate() + 1);
+    }
+
+    var cells = ['<div class="heatmap-grid">'];
+    for (var j = 0; j < dayList.length; j++) {
+      var d = dayList[j];
+      var hasRecord = d.count > 0 || d.dur > 0;
+      var lv = 0;
+      if (hasRecord) {
+        if (maxVal <= 0 || d.val <= 0) lv = 1;
+        else lv = Math.min(4, Math.max(1, Math.ceil((d.val / maxVal) * 4)));
+      }
+      var title = d.key + ': ' + d.count + ' · ' + formatDurationShort(d.dur);
+      cells.push('<span class="hm-cell" data-lv="' + lv + '" title="' + title + '"></span>');
     }
     cells.push('</div>');
     container.innerHTML = cells.join('');
+    // Scroll to the most recent week on the right edge
+    container.scrollLeft = container.scrollWidth;
   }
 
   Chrono.charts = {

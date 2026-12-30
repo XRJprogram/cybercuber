@@ -248,6 +248,11 @@ fn win_start_drag(window: WebviewWindow) -> Result<(), String> {
     window.start_dragging().map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn win_set_fullscreen(window: WebviewWindow, fullscreen: bool) -> Result<(), String> {
+    window.set_fullscreen(fullscreen).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -259,7 +264,8 @@ fn main() {
             win_minimize,
             win_toggle_maximize,
             win_close,
-            win_start_drag
+            win_start_drag,
+            win_set_fullscreen
         ])
         .run(tauri::generate_context!())
         .expect("error while running cybercuber");

@@ -521,12 +521,14 @@
       else if (sv.penalty === 2000) cls.push('is-plus2');
       if (rolling.pbFlags[i]) cls.push('is-pb');
       var noteMark = sv.comment ? '*' : (sv.phases && sv.phases.length > 1 ? 'P' : '');
+      var isBestAo5 = (sum.bAo5.endIdx === i && sum.bAo5.value !== null && isFinite(sum.bAo5.value));
+      var isBestAo12 = (sum.bAo12.endIdx === i && sum.bAo12.value !== null && isFinite(sum.bAo12.value));
       rowsHtml.push(
         '<tr data-solve-id="' + sv.id + '" class="' + cls.join(' ') + '">' +
           '<td>' + (i + 1) + '</td>' +
           '<td class="cell-time">' + Chrono.stats.formatSolve(sv, p) + '</td>' +
-          '<td class="cell-ao">' + Chrono.stats.formatMs(rolling.ao5[i], p) + '</td>' +
-          '<td class="cell-ao">' + Chrono.stats.formatMs(rolling.ao12[i], p) + '</td>' +
+          '<td class="cell-ao' + (isBestAo5 ? ' is-best-ao' : '') + '">' + Chrono.stats.formatMs(rolling.ao5[i], p) + '</td>' +
+          '<td class="cell-ao' + (isBestAo12 ? ' is-best-ao' : '') + '">' + Chrono.stats.formatMs(rolling.ao12[i], p) + '</td>' +
           '<td class="cell-note">' + noteMark + '</td>' +
         '</tr>'
       );
@@ -736,7 +738,7 @@
     $('dailyWeekCount').textContent = ds.week;
     $('dailyTotalCount').textContent = ds.total;
     $('dailyStreakBadge').textContent = ds.streak + ' DAY';
-    Chrono.charts.renderHeatmap($('heatmapWrap'), ds.counts);
+    Chrono.charts.renderHeatmap($('heatmapWrap'), ds.counts, ds.durations, settings.heatmapMetric || 'count');
 
     var xsHtml = data.sessions.map(function (s) {
       var sum = Chrono.stats.computeSummary(s.solves, s.goalMs);
@@ -767,6 +769,7 @@
     $('setBgWaves').checked = !!settings.bgWaves;
     $('setSound').checked = !!settings.sound;
     $('setPbFx').checked = !!settings.pbFx;
+    $('setHeatmapMetric').value = settings.heatmapMetric || 'count';
     $('setGoalSeconds').value = activeSession().goalMs ? String(activeSession().goalMs / 1000) : '0';
     $('dlgSettings').showModal();
   }
@@ -1032,6 +1035,14 @@
     }
   });
 
+  function setZenMode(enabled) {
+    var next = !!enabled;
+    document.body.classList.toggle('is-zen', next);
+    if (global.__TAURI__ && global.__TAURI__.core && typeof global.__TAURI__.core.invoke === 'function') {
+      global.__TAURI__.core.invoke('win_set_fullscreen', { fullscreen: next }).catch(function () {});
+    }
+  }
+
   // ---------- Event Bindings ----------
   function bindEvents() {
     // Event & Session select
@@ -1075,7 +1086,7 @@
       capturingShortcutId = null;
     });
     $('btnToggleZen').addEventListener('click', function () {
-      document.body.classList.toggle('is-zen');
+      setZenMode(!document.body.classList.contains('is-zen'));
     });
     // Blur non-dialog buttons after pointer click so Spacebar always controls the timer
     document.addEventListener('click', function (e) {
@@ -1085,7 +1096,7 @@
       }
     });
     $('btnExitZen').addEventListener('click', function () {
-      document.body.classList.remove('is-zen');
+      setZenMode(false);
     });
 
     // Scramble actions
@@ -1217,6 +1228,11 @@
       var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       var dlgOpen = !!document.querySelector('dialog[open]');
 
+      if (document.body.classList.contains('is-zen') && (e.key === 'F10' || e.key === 'F5' || e.key === 'F11' || (e.ctrlKey && (e.key.toLowerCase() === 'r' || e.key.toLowerCase() === 'p')))) {
+        e.preventDefault();
+        return;
+      }
+
       if (e.key === 'Escape') {
         if (Chrono.timer.isActive()) {
           e.preventDefault();
@@ -1224,7 +1240,7 @@
           return;
         }
         if (document.body.classList.contains('is-zen') && !dlgOpen) {
-          document.body.classList.remove('is-zen');
+          setZenMode(false);
           return;
         }
       }
@@ -1297,7 +1313,7 @@
       if (matchesCombo(e, sc.plus2)) { e.preventDefault(); setLastPenalty(2000); return; }
       if (matchesCombo(e, sc.dnf)) { e.preventDefault(); setLastPenalty(-1); return; }
       if (matchesCombo(e, sc.deleteLast)) { e.preventDefault(); $('btnLastDelete').click(); return; }
-      if (matchesCombo(e, sc.zen)) { e.preventDefault(); document.body.classList.toggle('is-zen'); return; }
+      if (matchesCombo(e, sc.zen)) { e.preventDefault(); setZenMode(!document.body.classList.contains('is-zen')); return; }
       if (matchesCombo(e, sc.theme)) {
         e.preventDefault();
         settings.theme = resolveTheme(settings.theme) === 'void' ? 'paper' : 'void';
@@ -1471,6 +1487,9 @@
     bindSetting('setBgWaves', 'bgWaves', function (el) { return el.checked; });
     bindSetting('setSound', 'sound', function (el) { return el.checked; });
     bindSetting('setPbFx', 'pbFx', function (el) { return el.checked; });
+    bindSetting('setHeatmapMetric', 'heatmapMetric', null, function () {
+      if (settings.activeTool === 'daily') renderDailyLog();
+    });
     $('setGoalSeconds').addEventListener('change', function () {
       var s = Number($('setGoalSeconds').value) || 0;
       activeSession().goalMs = s > 0 ? Math.round(s * 1000) : 0;
@@ -1729,6 +1748,16 @@
           }
         });
       }
+
+      // Game-mode Zen: suppress right-click context menu & standalone Alt menu bar trigger
+      document.addEventListener('contextmenu', function (e) {
+        if (document.body.classList.contains('is-zen')) e.preventDefault();
+      });
+      global.addEventListener('keydown', function (e) {
+        if (document.body.classList.contains('is-zen') && (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight')) {
+          e.preventDefault();
+        }
+      }, true);
     }
 
     // Sync source-of-truth per-session JSON files when running inside Tauri desktop app

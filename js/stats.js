@@ -334,13 +334,20 @@
 
   function computeDailyStats(sessions) {
     var counts = {};
+    var durations = {};
     var total = 0;
+    var totalMs = 0;
     sessions.forEach(function (sess) {
       (sess.solves || []).forEach(function (sv) {
         total++;
-        var d = sv.timestamp ? new Date(sv.timestamp * 1000) : new Date();
+        var dur = Number(sv.rawMs) || 0;
+        if (dur > 0) totalMs += dur;
+        var ts = Number(sv.timestamp);
+        var d = ts > 0 ? new Date(ts > 1e12 ? ts : ts * 1000) : new Date();
+        if (Number.isNaN(d.getTime())) d = new Date();
         var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         counts[key] = (counts[key] || 0) + 1;
+        durations[key] = (durations[key] || 0) + Math.max(0, dur);
       });
     });
 
@@ -367,7 +374,7 @@
       cursor.setDate(cursor.getDate() - 1);
     }
 
-    return { counts: counts, today: todayCount, week: weekCount, total: total, streak: streak };
+    return { counts: counts, durations: durations, today: todayCount, week: weekCount, total: total, totalMs: totalMs, streak: streak };
   }
 
   Chrono.stats = {

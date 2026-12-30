@@ -558,9 +558,9 @@
           <label class="field-row">
             <span data-i18n="set_theme">视觉主题</span>
             <select class="arch-select" id="setTheme">
-              <option value="paper">LIGHT (纸墨 · 主页默认)</option>
-              <option value="void">DARK (深空反色)</option>
-              <option value="auto">AUTO (跟随系统)</option>
+              <option value="paper">LIGHT</option>
+              <option value="void">DARK</option>
+              <option value="auto">AUTO</option>
             </select>
           </label>
 
@@ -595,6 +595,14 @@
           <label class="field-row">
             <span data-i18n="set_pb_fx">破纪录提示 (PB Flash)</span>
             <input type="checkbox" class="arch-check" id="setPbFx">
+          </label>
+
+          <label class="field-row">
+            <span data-i18n="set_heatmap_metric">日志热力图深浅依据</span>
+            <select class="arch-select" id="setHeatmapMetric">
+              <option value="count" data-i18n="hm_count">训练次数</option>
+              <option value="duration" data-i18n="hm_duration">累计计时时间</option>
+            </select>
           </label>
 
           <label class="field-row">
